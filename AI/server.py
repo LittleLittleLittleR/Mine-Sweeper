@@ -38,10 +38,15 @@ def dig():
 
 @app.route('/flag', methods=['POST'])
 def flag():
-    x, y = request.get_json()['coords'].split(" ")
+    data = request.get_json()
+    x, y = data['coords'].split(" ")
     x, y = int(x), int(y)
 
-    flagged.add((x, y))
+    # The page sends whether the cell is now flagged, so removing a flag is saved too
+    if data['flagged']:
+        flagged.add((x, y))
+    else:
+        flagged.discard((x, y))
     return jsonify({"flagged":list(flagged)})
 
 @app.route('/dig_ai', methods=['POST'])

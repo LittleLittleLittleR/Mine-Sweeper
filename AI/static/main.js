@@ -74,8 +74,10 @@ function flag(button) {
         button.setAttribute('onclick', 'dig(this)');
     } else {
         button.classList.add('button_flagged');
+        button.removeAttribute('onclick'); // A flagged cell must not be dug by a click
     };
 
+    let isFlagged = button.classList.contains('button_flagged');
     let coords = button.id;
 
     fetch('/flag', {
@@ -83,7 +85,7 @@ function flag(button) {
         headers: {
             'Content-Type': 'application/json'
         },
-        body: JSON.stringify({coords: coords})
+        body: JSON.stringify({coords: coords, flagged: isFlagged})
         })
     .then(response => response.json())
     .then(data => {
