@@ -54,7 +54,7 @@ class Tile():
         self.flagged = True
 
     def unflag(self):
-        self.flag = False
+        self.flagged = False
 
     def uncover(self):
         self.covered = False
@@ -185,7 +185,7 @@ Hard (H): 16x30, 99 mines
             return False
         r = int(r)
         c = int(c)
-        if not((0 < r < self.r) and (0 < c < self.c)):
+        if not((0 < r <= self.r) and (0 < c <= self.c)):
             print("Please dig within the range of the field")
             return False
         return True
