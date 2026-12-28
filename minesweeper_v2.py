@@ -173,7 +173,7 @@ Hard (H): 16x30, 99 mines
     def option(self):
         if self.untouched:
             return "D"
-        opt = input("Dig/Unflag (D) or Flag (F): ")
+        opt = input("Dig (D) or Flag/Unflag (F): ")
         while opt != "D" and opt != "F":
             print("Invalid option")
             opt = input("Dig (D) or Flag/Unflag (F): ")
