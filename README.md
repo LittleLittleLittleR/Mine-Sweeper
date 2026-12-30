@@ -2,13 +2,13 @@
 
 A website for strategy games in Python, each with a computer player built on logic and mathematics. Minesweeper is the first game, and more are [planned](#planned).
 
-The minesweeper AI uses no machine learning and no language model. It sees only what a human player sees, turns each visible number into a small fact about the tiles around it, and combines those facts to work out which tiles are safe. When nothing is certain, it guesses.
+The minesweeper AI uses no machine learning and no language model. It sees only what a human player sees, and counts the layouts of mines that fit the numbers to find each tile's exact chance of being a mine. It digs the safest tile and says why.
 
-![A 16 by 16 minesweeper board partly solved by the AI: green opened tiles showing numbers, red tiles flagged as mines, and grey tiles still covered](docs/images/ai-medium-board.png)
+![A 16 by 16 minesweeper board partly solved by the AI: green opened tiles, covered tiles showing their chance of a mine, thick red borders on certain mines, and the reason for the last move above the board](docs/images/ai-medium-board.png)
 
-*A medium board part-way through an AI game. The menu leads to this page. Green tiles are open, red tiles are flagged as mines, and grey tiles are still covered.*
+*A medium board part-way through an AI game, with the chances switched on. Green tiles are open, and each covered tile shows its chance of being a mine.*
 
-It is for people who want to play, watch a logic-based player work, or read a small example of rule-based reasoning in code.
+It is for people who want to play, watch an AI explain its moves, or read a small example of probability at work in code.
 
 ## Install
 
@@ -34,13 +34,24 @@ Open <http://127.0.0.1:5000> and pick a game from the menu. In minesweeper, choo
 | --- | --- |
 | **small**, **medium**, **large** | Starts a new board: 8x8, 16x16, or 16 rows by 30 columns |
 | Left-click a covered tile | Digs it. A tile with no mines around it also opens its neighbours |
-| Right-click a covered tile | Adds or removes a flag. A tile shown in red cannot be dug by clicking |
-| **Dig 1** | The AI makes one move on the current board |
-| **Dig All** | The AI keeps moving until it wins or loses. |
+| Right-click a covered tile | Adds or removes your flag, shown in solid red. A flagged tile cannot be dug by clicking |
+| **Dig 1** | The AI makes one move and gives its reason. Tiles it knows are mines get a thick red border |
+| **Dig All** | The AI keeps moving until it wins or loses |
+| **Show mine chances** | Writes the chance of a mine, in percent, on every covered tile |
 
-The first dig on a board, whether yours or the AI's, is never a mine, and neither are the tiles next to it. You win when every numbered tile is open. If a mine is dug, it shows as `X` and the page says LOSE.
+The first dig on a board, whether yours or the AI's, is never a mine, and neither are the tiles next to it. You win when every tile without a mine is open. If a mine is dug, it shows as `X` and the page says LOSE.
 
-You can take turns with the AI on the same board. It reads the open numbers but keeps its own flags and ignores yours. If you dig first, the AI's own first move is still a random guess and can hit a mine.
+You can take turns with the AI on the same board. It works from the open numbers and ignores your flags.
+
+### Get advice on your own board
+
+Helper mode advises on a game you are playing somewhere else. Open it from the link on the minesweeper page, or at <http://127.0.0.1:5000/minesweeper/helper>.
+
+1. Choose a size, or type the rows, columns and mines and press **New board**. Each side can be up to 30 tiles.
+2. Pick a number, then click or drag over the tiles that show it. Use 0 for open tiles without a number, and leave flagged tiles covered.
+3. Press **Get advice**. The tile to dig is outlined in blue, and every covered tile shows its chance of being a mine.
+
+If no layout of mines fits what you entered, the page says so.
 
 ## Play minesweeper in the terminal
 
@@ -66,25 +77,28 @@ Both ask for a difficulty, then for an action, a row and a column each turn. In 
 
 ## How the minesweeper AI decides
 
-Each open number is a **constraint**: a group of covered tiles and how many mines are among them. On every move the AI rebuilds its constraints from the board, leaving out tiles it already knows about, and applies these rules:
+On every move, the AI works out the exact chance of a mine under each covered tile, then digs the lowest. The chance is the share of all possible mine layouts that have a mine on that tile. Listing every layout would take far too long, so it counts them in groups:
 
-1. **No mines left.** If a group contains 0 mines, all its tiles are safe.
-2. **All mines.** If a group contains as many mines as tiles, all its tiles are mines, so the AI flags them.
-3. **Subset rule.** If one group sits entirely inside another, subtract it. For example, if A and B hold 1 mine, and A, B and C also hold 1 mine, then C holds 0 and is safe.
-
-Newly found safe tiles and mines simplify the other groups, so rules 1 and 2 repeat until nothing changes. The subset rule runs once per move.
+1. **Group.** Tiles that touch exactly the same open numbers are interchangeable, so they are counted together.
+2. **Split.** Areas of the board with no number in common are counted separately.
+3. **Join.** The areas, and the tiles that touch no number, are combined through the total number of mines. This is how the AI can tell that a far-off tile is safe because every mine is already accounted for.
 
 ```mermaid
 flowchart TD
-    A[Read the visible board] --> B[Turn numbers into constraints]
-    B --> C[Apply the subset rule]
-    C --> D[Mark safe tiles and flag mines until nothing changes]
-    D --> E{Known safe tile?}
-    E -- Yes --> F[Dig a safe tile]
-    E -- No --> G[Dig a random tile that is covered and not flagged]
+    A[Read the open numbers] --> B[Group tiles that touch the same numbers]
+    B --> C[Split into separate areas]
+    C --> D[Count the mine layouts in each area]
+    D --> E[Join them using the total number of mines]
+    E --> F[Dig the tile with the lowest chance]
 ```
 
-The first move is always random. Later guesses are random too: the AI does not work out which tile is least likely to be a mine, so it can lose.
+A tile at 0% is certain to be safe, and one at 100% is certain to be a mine. When no tile is certain to be safe, the AI has to take a risk, so it can still lose. Digging the safest tile now is also not always the best choice for the moves after it. It won about this share of its games, measured over 1,000 games on small and medium and 500 on large:
+
+| Board | Mines | Games won |
+| --- | --- | --- |
+| Small | 10 | 90% |
+| Medium | 40 | 85% |
+| Large | 85 | 70% |
 
 ## How the code is organised
 
@@ -95,9 +109,10 @@ games/
   game.py                What each game must provide
   minesweeper/           Everything about minesweeper
     board.py             Rules: placing mines, digging, win and loss checks
-    ai_player.py         Knowledge_AI, the logic player
+    solver.py            The exact chance of a mine under each tile
+    ai_player.py         Picks the safest tile and explains why
     routes.py            Web pages and moves; holds the current match
-    templates/, static/  The page, its JavaScript and its styles
+    templates/, static/  The two pages, their JavaScript and styles
     terminal/            The two older terminal games
 templates/, static/      The menu, and the layout and styles every game shares
 tests/                   Automated tests
@@ -123,8 +138,9 @@ The browser holds no game logic. It sends each action to the server as a JSON PO
 | `dig` | `{"coords": "3 4"}` | Dig row 3, column 4, counting from 0 |
 | `flag` | `{"coords": "3 4", "flagged": true}` | Add or remove your flag |
 | `dig_ai` | `{}` | Make one AI move |
+| `advise` | `{"board": [[null, 1, 0]], "mines": 1}` | Helper mode: advise on this board |
 
-Both dig routes return the board, the open tiles, the flags and a `result`: `1` for a win, `-1` for a loss, `0` while the game continues. In the board, `null` is a covered tile and `-1` is a mine.
+The first four return the board, both kinds of flag, the chance for each covered tile, the AI's reason and a `result`: `1` for a win, `-1` for a loss, `0` while the game continues. In the board, `null` is a covered tile and `-1` is a mine.
 
 ## Develop and check
 
@@ -137,16 +153,20 @@ python -m pytest
 
 While you work on the code, start the site with `flask run --debug` instead. It restarts when you save a Python file, which also clears the current game. Use it only on your own machine.
 
-To watch the AI without a browser, start `python` in the top folder and paste this in, then press Enter until it runs. It plays one full game and prints `1` for a win or `-1` for a loss:
+To watch the AI without a browser, start `python` in the top folder and paste this in, then press Enter until it runs. It plays one full game and prints the reason for each move, then `1` for a win or `-1` for a loss:
 
 ```python
-from games.minesweeper.ai_player import Knowledge_AI
+from games.minesweeper.ai_player import choose_move, first_move
 from games.minesweeper.board import Minesweeper
+from games.minesweeper.solver import mine_chances
 
-game, ai, result = Minesweeper("medium"), Knowledge_AI("medium"), 0
+game = Minesweeper("medium")
+result = game.turn(*first_move(game.get_board()).tile)
 while result == 0:
-    (row, column), flags = ai.play(game.get_board())
-    result = game.turn(row, column)
+    board = game.get_board()
+    move = choose_move(board, mine_chances(board, game.bombs))
+    print(move.reason)
+    result = game.turn(*move.tile)
 
 print(result)
 ```
@@ -155,9 +175,6 @@ print(result)
 
 **Minesweeper in the browser**
 
-- Boards have slightly fewer mines than intended, because random picks that repeat, or that land next to the first dig, are skipped: on average about 8 of 10 (small), 36 of 40 (medium) and 77 of 85 (large).
-- **Dig 1** sometimes appears to do nothing, because the AI picked a tile that was already open. Press it again.
-- After an AI move, your own flags disappear until your next dig. While hidden, those tiles can be dug by clicking. The AI's flags disappear in the same way after your dig.
 - The server holds one board, shared by every open tab.
 - Flags need a right-click, so some phones cannot place them.
 
@@ -169,7 +186,7 @@ print(result)
 
 ## Planned
 
-None of this exists yet. The aim is for traditional AI and mathematics to play more strategy games, such as battleship, chess, Codenames, Secret Hitler and Avalon. Each game would have two modes:
+Battleship is next, then chess, Codenames, Secret Hitler and Avalon, all played by traditional AI and mathematics. Like minesweeper, each game will have two modes:
 
 - **AI plays:** the computer plays by itself and shows its reasoning.
 - **Helper:** you enter the state of a real-life game and get advice on the next move.

@@ -1,6 +1,6 @@
-"""The list of games on the site. To add a game, import its GAME and add it to GAMES."""
+"""The list of games on the site. To add a game, import its folder and add its GAME to GAMES."""
 
-from .minesweeper import GAME as minesweeper
+from . import minesweeper
 
 # The menu shows the games in this order
-GAMES = [minesweeper]
+GAMES = [minesweeper.GAME]

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block title %}Minesweeper helper - Little R's games{% endblock %}
+
+{% block head %}
+	<link rel="stylesheet" href="{{ url_for('minesweeper.static', filename='main.css') }}">
+	<script src="{{ url_for('minesweeper.static', filename='tiles.js') }}"></script>
+	<script src="{{ url_for('minesweeper.static', filename='helper.js') }}"></script>
+{% endblock %}
+
+{% block content %}
+<h1>Minesweeper helper</h1>
+<p>Copy the open numbers from your game, then ask for advice. Leave flagged tiles covered.
+	<a href="{{ url_for('minesweeper.page') }}">Back to the game</a>.</p>
+<div class="controls">
+	{% for size, (rows, columns, mines) in sizes.items() %}
+	<button onclick="use_size({{ rows }}, {{ columns }}, {{ mines }})">{{ size }}</button>
+	{% endfor %}
+</div>
+<div class="controls">
+	<label>Rows <input type="number" id="rows" min="1" max="{{ max_side }}" value="8"></label>
+	<label>Columns <input type="number" id="columns" min="1" max="{{ max_side }}" value="8"></label>
+	<label>Mines <input type="number" id="mines" min="0" value="10"></label>
+	<button onclick="new_board()">New board</button>
+</div>
+<p>Pick what to place, then click or drag over tiles. The keys 0 to 8 and Backspace work too.</p>
+<div class="controls">
+	<button class="brush" data-value="null" onclick="set_brush(null)">covered</button>
+	{% for number in range(9) %}
+	<button class="brush" data-value="{{ number }}" onclick="set_brush({{ number }})">{{ number }}</button>
+	{% endfor %}
+</div>
+<div class="controls">
+	<button onclick="advise()"><strong>Get advice</strong></button>
+</div>
+<p id="advice" class="message"></p>
+<div id="board_div"></div>
+{% endblock %}

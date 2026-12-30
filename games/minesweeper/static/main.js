@@ -1,165 +1,109 @@
 // Addresses such as 'dig' are relative, so they stay under this game's own /minesweeper/ path.
 
-// Shows the server's message if it refused a move. The board on screen stays as it is.
-function show_error(data) {
-    if (data.error) {
-        document.getElementById('result').textContent = data.error;
-        return true;
+let state = null; // The server's last reply, kept so the chances can be shown or hidden at once
+let game_number = 0; // Goes up with each new board, so Dig All stops when one is started
+let digging_all = null; // The number of the game that Dig All is playing
+
+function show_message(text) {
+    document.getElementById('result').textContent = text;
+}
+
+function draw() {
+    if (!state) {
+        return;
     }
-    return false;
-};
 
-function display_result(win){
-    let result = document.getElementById('result')
-    if (win){
-        result.innerHTML = 'WIN'
-    } else {
-        result.innerHTML = 'LOSE'
-    };
-};
+    const chances = read_chances(state.chances);
+    const flagged = new Set(state.flagged.map(coords => coords.join(' ')));
+    const ai_flagged = new Set(state.ai_flagged.map(coords => coords.join(' ')));
+    const show_chances = document.getElementById('show_chances').checked;
+    const board_div = document.getElementById('board_div');
+    board_div.replaceChildren();
 
-function display_board(board, uncovered, flagged) {
-    // Clear the previous content of the board
-    document.getElementById('board_div').innerHTML = "";
-    document.getElementById('result').innerHTML = "";
+    state.board.forEach((row, i) => {
+        row.forEach((value, j) => {
+            const button = document.createElement('button');
+            button.id = `${i} ${j}`;
+            button.className = 'board_button';
 
-    let content = "";
-
-    // Loop through each cell in the board
-    for (let i = 0; i < board.length; i++) {
-        for (let j = 0; j < board[i].length; j++) {
-            let value = board[i][j];
-            let coords = [i, j];
-            let isUncovered = uncovered.some(arr => arr[0] === coords[0] && arr[1] === coords[1]);
-
-            // Check if the current cell is uncovered
-            if (isUncovered) {
-                if (value == -1) {
-                    content += `<button id='${i} ${j}' class='board_button'>X</button>`;
-                } else if (value == 0) {
-                    content += `<button id='${i} ${j}' class='board_button button_uncovered'></button>`;
-                } else {
-                    content += `<button id='${i} ${j}' class='board_button button_uncovered'>${value}</button>`;
+            if (value === null) {
+                // Covered. A flagged tile cannot be dug by a click.
+                button.oncontextmenu = () => flag(button.id, !flagged.has(button.id));
+                if (!flagged.has(button.id)) {
+                    button.onclick = () => dig(button.id);
                 }
+
+                if (show_chances && button.id in chances) {
+                    show_chance(button, chances[button.id]);
+                }
+                if (ai_flagged.has(button.id)) {
+                    button.classList.add('ai_flagged');
+                }
+                if (flagged.has(button.id)) {
+                    button.classList.add('button_flagged');
+                }
+            } else if (value === -1) {
+                button.textContent = 'X';
+            } else {
+                button.classList.add('button_uncovered');
+                button.textContent = value || '';
             }
-            // If the cell is flagged
-            else if (flagged.some(arr => arr[0] === coords[0] && arr[1] === coords[1])) {
-                content += `<button id='${i} ${j}' class='board_button button_flagged' oncontextmenu='flag(this)'></button>`;
-            } 
-            // If the cell is not uncovered or flagged
-            else {
-                content += `<button id='${i} ${j}' class='board_button' onclick='dig(this)' oncontextmenu='flag(this)'></button>`;
-            }
-        }
-        content += "<br>"; // New row
+            board_div.append(button);
+        });
+        board_div.append(document.createElement('br'));
+    });
+
+    show_message({'1': 'WIN', '-1': 'LOSE', '0': ''}[state.result]);
+    document.getElementById('reason').textContent = state.reason;
+}
+
+// Makes a move and redraws the board. If the server refuses, the board on screen stays as it is.
+async function play(action, data) {
+    const this_game = game_number;
+    const reply = await send(action, data);
+    if (this_game !== game_number) {
+        return false; // A new board was started in the meantime
     }
-
-    // Add the constructed content to the board_div element
-    document.getElementById('board_div').innerHTML = content;
-};
-
-
-
-function initialise(size) {
-	fetch('initialise', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({size: size})
-        })
-    .then(response => response.json())
-    .then(data => {
-    	display_board(data.board, [], []);
-
-    });
-};
-
-function flag(button) {
-    let isFlagged = !button.classList.contains('button_flagged');
-
-    fetch('flag', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({coords: button.id, flagged: isFlagged})
-        })
-    .then(response => response.json())
-    .then(data => {
-        if (show_error(data)) {
-            return;
-        }
-
-        button.classList.toggle('button_flagged', isFlagged);
-        if (isFlagged) {
-            button.removeAttribute('onclick'); // A flagged cell must not be dug by a click
-        } else {
-            button.setAttribute('onclick', 'dig(this)');
-        }
-    });
-};
-
-function dig(button) {
-    let coords = button.id;
-
-    fetch('dig', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({coords: coords})
-        })
-    .then(response => response.json())
-    .then(data => {
-        if (show_error(data)) {
-            return;
-        }
-        display_board(data.board, data.uncovered, data.flagged);
-
-        if (data.result == 1) {
-            display_result(true)
-        } else if (data.result == -1) {
-            display_result(false)
-        };
-    });
-};
-
-async function dig_one() {
-    const response = await fetch('dig_ai', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({})
-    });
-
-    const data = await response.json();
-    if (show_error(data)) {
-        return true; // Nothing to play, so Dig All stops too
-    }
-
-    display_board(data.board, data.uncovered, data.flagged);
-
-    if (data.result === 1) {
-        display_result(true);
-        return true;
-    } else if (data.result === -1) {
-        display_result(false);
-        return true;
-    } else {
+    if (reply.error) {
+        show_message(reply.error);
         return false;
     }
-};
+    state = reply;
+    draw();
+    return state.result === 0;
+}
+
+function initialise(size) {
+    game_number++;
+    return play('initialise', {size: size});
+}
+
+function dig(coords) {
+    return play('dig', {coords: coords});
+}
+
+function flag(coords, flagged) {
+    return play('flag', {coords: coords, flagged: flagged});
+}
+
+function dig_one() {
+    if (digging_all !== game_number) {
+        play('dig_ai', {});
+    }
+}
 
 async function dig_all() {
-    let end = await dig_one();
-    while (!end) {
-        end = await dig_one();
-    };
-};
+    if (digging_all === game_number) {
+        return;
+    }
+    const this_game = game_number;
+    digging_all = this_game;
+    while (await play('dig_ai', {}));
+    if (digging_all === this_game) {
+        digging_all = null;
+    }
+}
 
-
-document.addEventListener('contextmenu', function(event) {
-    event.preventDefault(); // This will prevent the context menu from appearing
+document.addEventListener('contextmenu', event => {
+    event.preventDefault(); // A right-click places a flag, so the browser's own menu stays away
 });
