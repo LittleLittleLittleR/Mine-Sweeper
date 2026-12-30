@@ -1,0 +1,37 @@
+/* Shared by the menu and every game. Styles for one game belong in that game's folder. */
+body{
+	margin: 0;
+	font-family: system-ui, sans-serif;
+	color: #222;
+	background-color: #f6f6f4;
+}
+.site_header{
+	padding: 12px 20px;
+	background-color: #234;
+}
+.site_header a{
+	color: #fff;
+	font-weight: 600;
+	text-decoration: none;
+}
+main{
+	max-width: 1100px;
+	margin: auto;
+	padding: 20px;
+}
+.game_list{
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+	gap: 16px;
+}
+.game_card{
+	padding: 4px 20px;
+	border: 1px solid #ccc;
+	border-radius: 8px;
+	color: inherit;
+	background-color: #fff;
+	text-decoration: none;
+}
+.game_card:hover, .game_card:focus-visible{
+	border-color: #234;
+}
