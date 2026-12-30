@@ -38,15 +38,6 @@ class Minesweeper():
             board.append(temp_row)
         return board
 
-    def get_uncovered(self):
-        uncovered_lst = []
-        for x in range(self.rows):
-            for y in range(self.columns):
-                if self.board[x][y].uncover:
-                    uncovered_lst.append((x, y))
-        return uncovered_lst
-
-
     def get_surroundings(self, row, column):
         surrounding_lst = []
         for x, y in SURROUNDINGS:
@@ -59,10 +50,10 @@ class Minesweeper():
         # out-of-bound where bombs cannot be made on these coords
         oob = set(self.get_surroundings(row, column))
 
-        for i in range(self.bombs):
-            new_coords = (random.randint(0, self.rows-1), random.randint(0, self.columns - 1))
-            if new_coords not in oob and new_coords not in self.bomb_lst:
-                self.bomb_lst.append(new_coords)
+        allowed = [
+            (x, y) for x in range(self.rows) for y in range(self.columns) if (x, y) not in oob
+        ]
+        self.bomb_lst = random.sample(allowed, self.bombs)
 
     def count_bombs(self, row, column):
         count = 0
@@ -109,7 +100,7 @@ class Minesweeper():
     def check_win(self):
         for row in self.board:
             for cell in row:
-                if cell.value > 0 and not cell.uncover:
+                if cell.value != -1 and not cell.uncover:
                     return False
         return True
 

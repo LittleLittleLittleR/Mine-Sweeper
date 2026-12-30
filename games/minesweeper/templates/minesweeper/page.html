@@ -4,11 +4,13 @@
 
 {% block head %}
 	<link rel="stylesheet" href="{{ url_for('minesweeper.static', filename='main.css') }}">
+	<script src="{{ url_for('minesweeper.static', filename='tiles.js') }}"></script>
 	<script src="{{ url_for('minesweeper.static', filename='main.js') }}"></script>
 {% endblock %}
 
 {% block content %}
 <h1>Minesweeper</h1>
+<p>Playing somewhere else? <a href="{{ url_for('minesweeper.helper') }}">Get advice on your own board</a>.</p>
 <div class="controls">
 	<button onclick="initialise('small')">small</button>
 	<button onclick="initialise('medium')">medium</button>
@@ -17,7 +19,13 @@
 <div class="controls">
 	<button onclick="dig_one()">Dig 1</button>
 	<button onclick="dig_all()">Dig All</button>
+	<label><input type="checkbox" id="show_chances" onchange="draw()"> Show mine chances (%)</label>
 	<strong id="result"></strong>
 </div>
+<p id="reason" class="message"></p>
 <div id="board_div"></div>
+<p class="legend">
+	<span class="board_button button_flagged"></span> your flag
+	<span class="board_button ai_flagged"></span> the AI is certain this is a mine
+</p>
 {% endblock %}
