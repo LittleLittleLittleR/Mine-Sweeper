@@ -1,10 +1,8 @@
+"""The computer player. It only sees the open numbers, as a human player does."""
+
 from random import randint
 
-SIZE_DICT = {
-            "small": [8, 8, 10],
-            "medium": [16, 16, 40],
-            "large": [16, 30, 85]
-        }
+from .board import SIZE_DICT
 
 SURROUNDINGS = ((-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1))
 

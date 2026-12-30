@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block title %}Minesweeper - Little R's games{% endblock %}
+
+{% block head %}
+	<link rel="stylesheet" href="{{ url_for('minesweeper.static', filename='main.css') }}">
+	<script src="{{ url_for('minesweeper.static', filename='main.js') }}"></script>
+{% endblock %}
+
+{% block content %}
+<h1>Minesweeper</h1>
+<div class="controls">
+	<button onclick="initialise('small')">small</button>
+	<button onclick="initialise('medium')">medium</button>
+	<button onclick="initialise('large')">large</button>
+</div>
+<div class="controls">
+	<button onclick="dig_one()">Dig 1</button>
+	<button onclick="dig_all()">Dig All</button>
+	<strong id="result"></strong>
+</div>
+<div id="board_div"></div>
+{% endblock %}

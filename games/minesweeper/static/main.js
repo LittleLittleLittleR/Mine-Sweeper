@@ -1,4 +1,13 @@
-let reset = false;
+// Addresses such as 'dig' are relative, so they stay under this game's own /minesweeper/ path.
+
+// Shows the server's message if it refused a move. The board on screen stays as it is.
+function show_error(data) {
+    if (data.error) {
+        document.getElementById('result').textContent = data.error;
+        return true;
+    }
+    return false;
+};
 
 function display_result(win){
     let result = document.getElementById('result')
@@ -52,9 +61,7 @@ function display_board(board, uncovered, flagged) {
 
 
 function initialise(size) {
-    reset = true;
-
-	fetch('/initialise', {
+	fetch('initialise', {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json'
@@ -69,34 +76,34 @@ function initialise(size) {
 };
 
 function flag(button) {
-    if (button.classList.contains('button_flagged')) {
-        button.classList.remove("button_flagged");
-        button.setAttribute('onclick', 'dig(this)');
-    } else {
-        button.classList.add('button_flagged');
-        button.removeAttribute('onclick'); // A flagged cell must not be dug by a click
-    };
+    let isFlagged = !button.classList.contains('button_flagged');
 
-    let isFlagged = button.classList.contains('button_flagged');
-    let coords = button.id;
-
-    fetch('/flag', {
+    fetch('flag', {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json'
         },
-        body: JSON.stringify({coords: coords, flagged: isFlagged})
+        body: JSON.stringify({coords: button.id, flagged: isFlagged})
         })
     .then(response => response.json())
     .then(data => {
-        console.log(data.flagged)
+        if (show_error(data)) {
+            return;
+        }
+
+        button.classList.toggle('button_flagged', isFlagged);
+        if (isFlagged) {
+            button.removeAttribute('onclick'); // A flagged cell must not be dug by a click
+        } else {
+            button.setAttribute('onclick', 'dig(this)');
+        }
     });
 };
 
 function dig(button) {
     let coords = button.id;
 
-    fetch('/dig', {
+    fetch('dig', {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json'
@@ -105,6 +112,9 @@ function dig(button) {
         })
     .then(response => response.json())
     .then(data => {
+        if (show_error(data)) {
+            return;
+        }
         display_board(data.board, data.uncovered, data.flagged);
 
         if (data.result == 1) {
@@ -116,7 +126,7 @@ function dig(button) {
 };
 
 async function dig_one() {
-    const response = await fetch('/dig_ai', {
+    const response = await fetch('dig_ai', {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json'
@@ -125,7 +135,10 @@ async function dig_one() {
     });
 
     const data = await response.json();
-    
+    if (show_error(data)) {
+        return true; // Nothing to play, so Dig All stops too
+    }
+
     display_board(data.board, data.uncovered, data.flagged);
 
     if (data.result === 1) {
@@ -140,15 +153,10 @@ async function dig_one() {
 };
 
 async function dig_all() {
-    if (!reset) {
-        return
-    };
-
     let end = await dig_one();
     while (!end) {
         end = await dig_one();
     };
-    reset = false;
 };
 
 

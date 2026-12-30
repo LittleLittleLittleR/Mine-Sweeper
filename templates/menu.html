@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>Choose a game</h1>
+<div class="game_list">
+	{% for game in games %}
+	<a class="game_card" href="{{ url_for(game.slug ~ '.page') }}">
+		<h2>{{ game.name }}</h2>
+		<p>{{ game.description }}</p>
+	</a>
+	{% endfor %}
+</div>
+{% endblock %}

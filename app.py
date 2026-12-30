@@ -1,0 +1,23 @@
+"""Starts the website: a menu page, plus one section for each game."""
+
+from flask import Flask, render_template
+
+from games import GAMES
+
+
+def create_app():
+    """Build the site. Each game is served under its own address, such as /minesweeper/."""
+    app = Flask(__name__)
+
+    for game in GAMES:
+        app.register_blueprint(game.blueprint, url_prefix=f"/{game.slug}")
+
+    @app.route("/")
+    def menu():
+        return render_template("menu.html", games=GAMES)
+
+    return app
+
+
+if __name__ == "__main__":
+    create_app().run()

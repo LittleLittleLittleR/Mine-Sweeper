@@ -1,6 +1,6 @@
+"""The rules of minesweeper: placing mines, digging, and checking for a win or loss."""
+
 import random
-from AI import Knowledge_AI
-from flask import Flask,  render_template as RT, request
 
 ## None: Have not assign a value to the cell
 ## -1: Bomb
@@ -125,50 +125,3 @@ class Minesweeper():
             return 1
         else:
             return 0
-
-def play(size, player, test_random):
-    game = Minesweeper(size)
-
-    if player == 1:
-        ai = AI(size)
-        while True:
-            # feed board into AI and get back coords (x, y)
-            ai_board = game.get_board()
-            coords, flagged = ai.play(ai_board)
-            outcome = game.turn(coords[0], coords[1])
-            if outcome == 1:
-                return True
-            elif outcome == -1:
-                return False
-
-    else:
-        while True:
-            x, y = input("enter coords: ").split(" ")
-            outcome = game.turn(int(x), int(y))
-            if outcome == 1:
-                return True
-            elif outcome == -1:
-                return False
-
-def simulate():
-    total = 1000
-    counter = 0
-    icounter = 0
-
-    print("counting normal")
-    for i in range(total):
-        win = play("medium", 1, 0)
-        if win:
-            counter += 1
-
-    print("counting improved")
-    for i in range(total):
-        win = play("medium", 1, 1)
-        if win:
-            icounter += 1
-
-    print("Win rate: {}/{}".format(counter, total))
-    print("Improved win rate: {}/{}".format(icounter, total))
-
-
-#simulate()
