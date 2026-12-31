@@ -5,6 +5,7 @@ It only sees the open numbers and the total number of mines, as a human player d
 
 from dataclasses import dataclass
 
+from ..web import percent
 from .solver import get_neighbours
 
 
@@ -50,12 +51,3 @@ def _why_safe(board, chances, tile):
 def name(tile):
     """Rows and columns are counted from 1 in anything a person reads."""
     return f"Row {tile[0] + 1}, column {tile[1] + 1}"
-
-
-def percent(chance):
-    """Round for display, but keep 0 and 100 for tiles that are certain."""
-    if 0 < chance < 0.01:
-        return "<1"
-    if 0.99 < chance < 1:
-        return ">99"
-    return str(round(chance * 100))

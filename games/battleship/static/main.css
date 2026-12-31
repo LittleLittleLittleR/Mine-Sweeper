@@ -1,0 +1,174 @@
+/* Two boards side by side when they fit, and one below the other when they don't.
+   The tiles shrink so that both fit beside the controls, which take up 404px with the spacing. */
+.boards{
+	--tile: clamp(28px, (min(100vw, 1420px) - 550px) / 22 - 2px, 38px);
+	display: flex;
+	flex-wrap: wrap;
+	gap: 28px;
+}
+.boards h2{
+	margin-bottom: 12px;
+	font-size: 24px;
+}
+.ocean{
+	display: grid;
+	grid-template-columns: 20px repeat(10, var(--tile));
+	gap: 2px;
+	width: max-content;
+	padding: 6px 14px 14px 6px;
+	border-radius: 14px;
+	background-color: var(--brown);
+}
+.label{
+	display: grid;
+	place-items: center;
+	min-height: 22px;
+	font-size: 13px;
+	font-weight: 700;
+	color: var(--cream);
+}
+
+/* The chance of a ship tints the sea orange. --heat goes from 0% to 80%. */
+.sea{
+	position: relative;
+	display: grid;
+	place-items: center;
+	width: var(--tile);
+	height: var(--tile);
+	padding: 0;
+	border: 0;
+	border-radius: 5px;
+	font: 500 12px/1 "DM Sans", system-ui, sans-serif;
+	color: var(--brown);
+	background-color: color-mix(in srgb, #f08a3c var(--heat, 0%), #7fbdb0);
+}
+#enemy_board .sea:not(.miss, .hit), .arranging .sea, #board_div .sea{
+	cursor: pointer;
+}
+#enemy_board .sea:not(.miss, .hit):hover, #board_div .sea:hover{
+	filter: brightness(1.1);
+}
+/* Two rings, one dark and one light, so that one of them stands out on any tile */
+.ocean .sea:focus-visible{
+	outline: 3px solid var(--brown);
+	outline-offset: -3px;
+	box-shadow: inset 0 0 0 6px var(--paper);
+}
+
+/* Ships are cream, with round ends */
+.ship{
+	background-color: var(--cream);
+	box-shadow: inset 0 -3px 0 #cdb27c;
+}
+.ship.chance{
+	background-color: color-mix(in srgb, #f08a3c var(--heat, 0%), var(--cream));
+}
+.across.bow{ border-radius: 50% 5px 5px 50%; }
+.across.stern{ border-radius: 5px 50% 50% 5px; }
+.down.bow{ border-radius: 50% 50% 5px 5px; }
+.down.stern{ border-radius: 5px 5px 50% 50%; }
+.sunk{
+	background-color: #7a4a32;
+	box-shadow: inset 0 -3px 0 #55301d;
+}
+.selected{
+	background-color: var(--amber);
+	box-shadow: inset 0 -3px 0 #b97a1c;
+}
+
+/* Pegs: white for a miss, red for a hit */
+.miss::after, .hit::after{
+	content: "";
+	width: 45%;
+	height: 45%;
+	border-radius: 50%;
+}
+.miss{
+	background-color: #4b968a;
+}
+.miss::after{
+	background-color: var(--paper);
+}
+.hit::after{
+	width: 62%;
+	height: 62%;
+	background-color: var(--red);
+	box-shadow: 0 0 0 2px var(--paper);
+}
+/* The newest shot on each board */
+.last{
+	outline: 3px solid var(--amber);
+	outline-offset: -1px;
+	z-index: 1;
+}
+/* The tile that helper mode advises */
+.advised{
+	outline: 4px solid #1f5f8a;
+	outline-offset: -1px;
+	z-index: 1; /* Keeps the outline above the next tile */
+}
+
+/* As wide as the board above, on paper so that the page's stripes don't show through */
+.ships, #hint{
+	width: calc(10 * (var(--tile) + 2px) + 40px);
+	margin: 12px 0 0;
+	padding: 10px 14px;
+	border-radius: 12px;
+	background-color: var(--paper);
+}
+.ships{
+	display: flex;
+	flex-wrap: wrap;
+	gap: 2px 14px;
+	list-style: none;
+	font-size: 15px;
+}
+.ship_sunk{
+	text-decoration: line-through;
+}
+.state{
+	position: absolute; /* For screen readers. Everyone else sees the line through the name. */
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+}
+
+/* Room for the longest message, so the boards don't move when it changes on a phone */
+.note{
+	margin-bottom: 16px;
+}
+.note p{
+	margin: 0 0 10px;
+}
+.note p:last-child{
+	margin: 0;
+}
+#events{
+	min-height: 74px;
+}
+.board_side > .note{
+	max-width: 440px;
+	min-height: 104px;
+}
+.board_side > .ocean{
+	--tile: 38px;
+}
+fieldset{
+	margin: 0 0 16px;
+	padding: 0;
+	border: 0;
+}
+legend{
+	margin-bottom: 8px;
+	padding: 0;
+}
+fieldset .check{
+	margin-bottom: 6px;
+}
+
+@media (max-width: 700px){
+	.boards, .board_side > .ocean{
+		--tile: min(38px, (100vw - 80px) / 10 - 2px);
+	}
+}

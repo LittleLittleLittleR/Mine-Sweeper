@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}Battleship helper - Little R's Games{% endblock %}
+
+{% block head %}
+	<link rel="stylesheet" href="{{ url_for('battleship.static', filename='main.css') }}">
+	<script src="{{ url_for('static', filename='send.js') }}"></script>
+	<script src="{{ url_for('battleship.static', filename='ocean.js') }}"></script>
+	<script src="{{ url_for('battleship.static', filename='helper.js') }}"></script>
+{% endblock %}
+
+{% block content %}
+<div class="game">
+	<div class="panel">
+		<h1>Battleship helper</h1>
+		<p>Copy the shots you have fired in your game, then ask where to fire next.</p>
+		<div class="controls" role="group" aria-label="What to mark">
+			<button class="brush" data-value="miss" onclick="set_brush('miss')">Miss</button>
+			<button class="brush" data-value="hit" onclick="set_brush('hit')">Hit</button>
+			<button class="brush" data-value="clear" onclick="set_brush('clear')">Clear</button>
+		</div>
+		<fieldset>
+			<legend>Tick the ships you have sunk, and keep their tiles marked as hits.</legend>
+			{% for name, length in ships %}
+			<label class="check"><input type="checkbox" class="sunk_box" value="{{ loop.index0 }}" onchange="clear_advice()"> {{ name }} ({{ length }} tiles)</label>
+			{% endfor %}
+		</fieldset>
+		<div class="controls below_board">
+			<button onclick="clear_all()">Clear the board</button>
+		</div>
+		<p class="below_board"><a href="{{ url_for('battleship.page') }}">Back to the game</a></p>
+	</div>
+	<div class="board_side">
+		<div class="controls">
+			<button class="main_button" onclick="advise()">Get advice</button>
+		</div>
+		<p id="advice" class="note" role="status"></p>
+		<div class="ocean" id="board_div"></div>
+	</div>
+</div>
+{% endblock %}

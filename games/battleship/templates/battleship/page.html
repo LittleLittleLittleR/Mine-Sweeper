@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}Battleship - Little R's Games{% endblock %}
+
+{% block head %}
+	<link rel="stylesheet" href="{{ url_for('battleship.static', filename='main.css') }}">
+	<script src="{{ url_for('static', filename='send.js') }}"></script>
+	<script src="{{ url_for('battleship.static', filename='ocean.js') }}"></script>
+	<script src="{{ url_for('battleship.static', filename='main.js') }}"></script>
+{% endblock %}
+
+{% macro ship_list(id) %}
+<ul class="ships" id="{{ id }}">
+	{% for name, length in ships %}
+	<li>{{ name }} {{ length }}<span class="state"></span></li>
+	{% endfor %}
+</ul>
+{% endmacro %}
+
+{% block content %}
+<div class="game">
+	<div class="panel">
+		<h1>Battleship</h1>
+		<div class="controls">
+			<button id="new_game" onclick="new_game()">New game</button>
+		</div>
+		<div class="controls">
+			<button class="main_button" onclick="ai_move()">AI move</button>
+			<button id="play_on" onclick="play_on()">AI plays on</button>
+		</div>
+		<label class="check"><input type="checkbox" id="show_chances" onchange="draw()"> Show the odds of a ship (%)</label>
+		<div id="result" role="status"></div>
+		<p id="events" role="status"></p>
+		<div class="note below_board">
+			<p id="your_note"><strong>Why the AI fired for you</strong><br><span id="your_reason"></span></p>
+			<p id="enemy_note"><strong>Why the enemy AI fired</strong><br><span id="enemy_reason"></span></p>
+			<p id="no_note">Press AI move to let the AI fire for you and explain its shot.</p>
+		</div>
+		<p class="below_board">Playing somewhere else? <a href="{{ url_for('battleship.helper') }}">Get advice on your own game</a>.</p>
+	</div>
+	<div class="board_side boards">
+		<section>
+			<h2>Enemy waters</h2>
+			<div class="ocean" id="enemy_board"></div>
+			{{ ship_list("enemy_ships") }}
+		</section>
+		<section>
+			<h2>Your fleet</h2>
+			<div class="ocean" id="your_board"></div>
+			{{ ship_list("you_ships") }}
+			<p id="hint">To move a ship, press it, then press where it should start. Press it again to turn it.</p>
+		</section>
+	</div>
+</div>
+{% endblock %}
