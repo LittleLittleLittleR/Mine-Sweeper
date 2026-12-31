@@ -6,13 +6,18 @@
 	<link rel="stylesheet" href="{{ url_for('battleship.static', filename='main.css') }}">
 	<script src="{{ url_for('static', filename='send.js') }}"></script>
 	<script src="{{ url_for('battleship.static', filename='ocean.js') }}"></script>
+	<script src="{{ url_for('battleship.static', filename='effects.js') }}"></script>
+	<script src="{{ url_for('battleship.static', filename='ships.js') }}"></script>
 	<script src="{{ url_for('battleship.static', filename='main.js') }}"></script>
 {% endblock %}
 
 {% macro ship_list(id) %}
 <ul class="ships" id="{{ id }}">
 	{% for name, length in ships %}
-	<li>{{ name }} {{ length }}<span class="state"></span></li>
+	<li data-name="{{ name }}">
+		<img src="{{ url_for('battleship.static', filename='ships/' ~ name|lower ~ '.svg') }}" alt="" width="{{ length * 15 }}" height="15">
+		<span class="ship_name">{{ name }}<span class="state"></span></span>
+	</li>
 	{% endfor %}
 </ul>
 {% endmacro %}
@@ -48,7 +53,7 @@
 			<h2>Your fleet</h2>
 			<div class="ocean" id="your_board"></div>
 			{{ ship_list("you_ships") }}
-			<p id="hint">To move a ship, press it, then press where it should start. Press it again to turn it.</p>
+			<p id="hint">Drag your ships to move them. Press a ship to turn it.<span class="keyboard_tip"> The R key turns it while you drag.</span></p>
 		</section>
 	</div>
 </div>

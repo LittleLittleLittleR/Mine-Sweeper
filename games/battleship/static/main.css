@@ -11,13 +11,17 @@
 	font-size: 24px;
 }
 .ocean{
+	position: relative;
 	display: grid;
+	grid-template-rows: 22px repeat(10, var(--tile));
 	grid-template-columns: 20px repeat(10, var(--tile));
 	gap: 2px;
 	width: max-content;
 	padding: 6px 14px 14px 6px;
 	border-radius: 14px;
 	background-color: var(--brown);
+	-webkit-user-select: none; /* Dragging a ship shouldn't select the numbers */
+	user-select: none;
 }
 .label{
 	display: grid;
@@ -29,24 +33,28 @@
 }
 
 /* The chance of a ship tints the sea orange. --heat goes from 0% to 80%. */
-.sea{
-	position: relative;
-	display: grid;
-	place-items: center;
+.sea, .mark{
 	width: var(--tile);
 	height: var(--tile);
+}
+.sea{
 	padding: 0;
 	border: 0;
 	border-radius: 5px;
-	font: 500 12px/1 "DM Sans", system-ui, sans-serif;
-	color: var(--brown);
-	background-color: color-mix(in srgb, #f08a3c var(--heat, 0%), #7fbdb0);
+	background: #7fbdb0 url(wave.svg) center / cover;
 }
-#enemy_board .sea:not(.miss, .hit), .arranging .sea, #board_div .sea{
-	cursor: pointer;
+.sea.chance{
+	background: color-mix(in srgb, #f08a3c var(--heat, 0%), #7fbdb0);
 }
-#enemy_board .sea:not(.miss, .hit):hover, #board_div .sea:hover{
+.sea.miss{
+	background: #4b968a;
+}
+button.sea:not(.miss, .hit), #board_div .sea{
+	cursor: crosshair;
+}
+button.sea:not(.miss, .hit):hover, #board_div .sea:hover{
 	filter: brightness(1.1);
+	box-shadow: inset 0 0 0 2px var(--paper);
 }
 /* Two rings, one dark and one light, so that one of them stands out on any tile */
 .ocean .sea:focus-visible{
@@ -54,58 +62,191 @@
 	outline-offset: -3px;
 	box-shadow: inset 0 0 0 6px var(--paper);
 }
-
-/* Ships are cream, with round ends */
-.ship{
-	background-color: var(--cream);
-	box-shadow: inset 0 -3px 0 #cdb27c;
-}
-.ship.chance{
-	background-color: color-mix(in srgb, #f08a3c var(--heat, 0%), var(--cream));
-}
-.across.bow{ border-radius: 50% 5px 5px 50%; }
-.across.stern{ border-radius: 5px 50% 50% 5px; }
-.down.bow{ border-radius: 50% 50% 5px 5px; }
-.down.stern{ border-radius: 5px 5px 50% 50%; }
-.sunk{
-	background-color: #7a4a32;
-	box-shadow: inset 0 -3px 0 #55301d;
-}
-.selected{
-	background-color: var(--amber);
-	box-shadow: inset 0 -3px 0 #b97a1c;
-}
-
-/* Pegs: white for a miss, red for a hit */
-.miss::after, .hit::after{
-	content: "";
-	width: 45%;
-	height: 45%;
-	border-radius: 50%;
-}
-.miss{
-	background-color: #4b968a;
-}
-.miss::after{
-	background-color: var(--paper);
-}
-.hit::after{
-	width: 62%;
-	height: 62%;
-	background-color: var(--red);
-	box-shadow: 0 0 0 2px var(--paper);
-}
 /* The newest shot on each board */
-.last{
+.sea.last{
 	outline: 3px solid var(--amber);
 	outline-offset: -1px;
-	z-index: 1;
+}
+/* A shot on its way */
+.sea.incoming{
+	outline: 3px solid var(--red);
+	outline-offset: -1px;
+	box-shadow: inset 0 0 0 4px var(--paper);
 }
 /* The tile that helper mode advises */
-.advised{
+.sea.advised{
 	outline: 4px solid #1f5f8a;
 	outline-offset: -1px;
 	z-index: 1; /* Keeps the outline above the next tile */
+}
+
+/* Above the ships: the chance of a ship, or the peg of a shot */
+.mark{
+	z-index: 3;
+	display: grid;
+	place-items: center;
+	font-size: 12px;
+	line-height: 1;
+	pointer-events: none;
+}
+.mark.ship:not(.hit, :empty){
+	width: 22px;
+	height: 18px;
+	place-self: center;
+	border-radius: 9px;
+	background-color: var(--paper);
+}
+.mark.miss::after{
+	content: "";
+	width: 42%;
+	height: 42%;
+	border-radius: 50%;
+	background-color: var(--paper);
+	box-shadow: 0 2px 0 #2c6a61;
+}
+.mark.hit::after{
+	content: "";
+	width: 78%;
+	height: 78%;
+	background: url(boom.svg) center / contain no-repeat;
+}
+/* Holes burnt into a ship that went down */
+.mark.sunk::after{
+	width: 34%;
+	height: 34%;
+	border: 2px solid var(--orange);
+	border-radius: 50%;
+	background: #1f130c;
+}
+/* Smoke from a ship that is hit but still afloat */
+.mark.hit:not(.sunk)::before{
+	content: "";
+	position: absolute;
+	width: 10px;
+	height: 10px;
+	border-radius: 50%;
+	background-color: #3a2417;
+	opacity: 0;
+	animation: smoke 2.2s ease-out infinite;
+}
+@keyframes smoke{
+	0%{ transform: translateY(0) scale(0.5); opacity: 0; }
+	25%{ opacity: 0.45; }
+	100%{ transform: translate(6px, -24px) scale(1.7); opacity: 0; }
+}
+
+/* A picture is drawn lying across, so for a ship that lies downwards it is turned */
+.ship_picture{
+	position: relative;
+	z-index: 2;
+	width: 100%;
+	height: 100%;
+	padding: 0;
+	border: 0;
+	border-radius: 10px;
+	background: none;
+	pointer-events: none;
+}
+.ship_picture img{
+	position: absolute; /* In the corner, or the button would centre it */
+	top: 0;
+	left: 0;
+	width: calc(var(--length) * (var(--tile) + 2px) - 2px);
+	height: var(--tile);
+	filter: drop-shadow(0 3px 0 #2c6a6188);
+	transform-origin: 0 0;
+	pointer-events: none; /* Holding a picture opens a menu on some phones */
+	-webkit-touch-callout: none;
+}
+.ship_picture.down img{
+	transform: rotate(90deg) translateY(-100%);
+	filter: drop-shadow(3px 0 0 #2c6a6188); /* Turned with the picture, so it still falls downwards */
+}
+.ship_picture:enabled{
+	pointer-events: auto;
+	cursor: grab;
+	touch-action: none; /* So a finger drags the ship and doesn't scroll the page */
+}
+.ship_picture:enabled:hover img{
+	filter: brightness(1.08) drop-shadow(0 5px 0 #2c6a6188);
+}
+.ship_picture.dragging{
+	z-index: 5;
+	cursor: grabbing;
+}
+.ship_picture.dragging img{
+	filter: drop-shadow(0 9px 3px #3a241780);
+}
+.ship_picture.sunk img{
+	filter: sepia(0.5) brightness(0.5);
+	opacity: 0.9;
+	animation: sink 1.1s ease-out;
+}
+@keyframes sink{
+	from{ filter: none; opacity: 1; }
+	40%{ filter: none; opacity: 1; }
+}
+/* Where a dragged ship will land */
+.shadow{
+	z-index: 1;
+	border-radius: 10px;
+	background-color: #fdf5df99;
+	box-shadow: inset 0 0 0 3px var(--paper);
+	pointer-events: none;
+}
+.shadow.blocked{
+	background-color: #c8401f88;
+	box-shadow: inset 0 0 0 3px var(--red);
+}
+
+/* Effects. effects.js moves them. */
+.effect{
+	z-index: 6;
+	place-self: center;
+	pointer-events: none;
+}
+.ring{
+	width: var(--tile);
+	height: var(--tile);
+	border: 3px solid var(--paper);
+	border-radius: 50%;
+}
+.drop, .piece{
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	background-color: var(--paper);
+}
+.piece{
+	border-radius: 1px;
+	background-color: var(--amber);
+}
+.piece:nth-of-type(even){
+	background-color: #7a4a32;
+}
+.boom{
+	width: var(--tile);
+	height: var(--tile);
+	background: url(boom.svg) center / contain no-repeat;
+}
+.banner{
+	position: absolute;
+	inset: 40% 0 auto;
+	z-index: 7;
+	width: max-content;
+	margin: auto;
+	padding: 8px 20px 10px;
+	border: 3px solid var(--brown);
+	border-radius: 12px;
+	font: 28px/1.1 Shrikhand, Georgia, serif;
+	color: var(--paper);
+	background-color: var(--red);
+	pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce){
+	.mark.hit::before, .ship_picture.sunk img{
+		animation: none;
+	}
 }
 
 /* As wide as the board above, on paper so that the page's stripes don't show through */
@@ -117,14 +258,28 @@
 	background-color: var(--paper);
 }
 .ships{
+	background-color: #7fbdb0; /* The sea, so that cream ships stand out */
 	display: flex;
 	flex-wrap: wrap;
-	gap: 2px 14px;
+	justify-content: space-between;
+	gap: 6px 8px;
 	list-style: none;
-	font-size: 15px;
+	font-size: 13px;
+	line-height: 1.2;
+}
+.ships li{
+	position: relative;
+}
+.ships img{
+	display: block;
+	margin-bottom: 2px;
 }
 .ship_sunk{
 	text-decoration: line-through;
+}
+.ship_sunk img{
+	filter: grayscale(1);
+	opacity: 0.4;
 }
 .state{
 	position: absolute; /* For screen readers. Everyone else sees the line through the name. */
@@ -170,5 +325,19 @@ fieldset .check{
 @media (max-width: 700px){
 	.boards, .board_side > .ocean{
 		--tile: min(38px, (100vw - 80px) / 10 - 2px);
+	}
+	.ships{
+		padding: 10px;
+		gap: 6px 4px;
+		font-size: 12px;
+	}
+	.ships img{
+		width: auto;
+		height: 12px;
+	}
+}
+@media (hover: none){
+	.keyboard_tip{
+		display: none;
 	}
 }

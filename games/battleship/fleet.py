@@ -13,13 +13,6 @@ def get_tiles(length, row, column, down):
     return [(row + i, column) if down else (row, column + i) for i in range(length)]
 
 
-def keep_on_board(length, row, column, down):
-    """Slide a ship that sticks out over the edge back onto the board."""
-    if down:
-        return min(row, SIZE - length), column
-    return row, min(column, SIZE - length)
-
-
 class Fleet:
     """One player's five ships, and the shots fired at them.
 
