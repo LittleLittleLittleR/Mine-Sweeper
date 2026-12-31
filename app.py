@@ -8,6 +8,7 @@ from games import COMING_SOON, GAMES
 def create_app():
     """Build the site. Each game is served under its own address, such as /minesweeper/."""
     app = Flask(__name__)
+    app.config["MAX_CONTENT_LENGTH"] = 64 * 1024  # Bytes. The largest saved board is far smaller.
 
     for game in GAMES:
         app.register_blueprint(game.blueprint, url_prefix=f"/{game.slug}")
@@ -19,5 +20,8 @@ def create_app():
     return app
 
 
+# Vercel, which hosts the site, looks for a variable with this name
+app = create_app()
+
 if __name__ == "__main__":
-    create_app().run()
+    app.run()

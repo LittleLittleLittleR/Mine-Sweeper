@@ -78,6 +78,28 @@ class Minesweeper():
         self.make_bombs(row, column)
         self.set_values()
 
+    def restore(self, bombs, uncovered):
+        """Put back a game that was started earlier."""
+        self.bomb_lst = bombs
+        self.set_values()
+        for x, y in uncovered:
+            self.board[x][y].uncover = True
+        self.started = True
+
+    def get_uncovered(self):
+        return [
+            (x, y) for x in range(self.rows) for y in range(self.columns) if self.board[x][y].uncover
+        ]
+
+    def get_result(self):
+        # 1 is a win, -1 a loss, 0 still playing
+        if self.check_lose():
+            return -1
+        elif self.check_win():
+            return 1
+        else:
+            return 0
+
     def dig(self, dig_lst):
         while dig_lst:
             x, y = dig_lst.pop()
@@ -109,10 +131,4 @@ class Minesweeper():
             self.initialise(row, column)
             self.started = True
         self.dig({(row, column)})
-
-        if self.check_lose():
-            return -1
-        elif self.check_win():
-            return 1
-        else:
-            return 0
+        return self.get_result()

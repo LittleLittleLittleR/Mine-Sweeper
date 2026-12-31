@@ -3,8 +3,6 @@
 The rules are in board.py, the AI player is in ai_player.py and the maths is in solver.py.
 """
 
-from threading import Lock
-
 from flask import Blueprint, jsonify, render_template, request
 
 from .ai_player import Move, choose_move, first_move, name, percent
@@ -19,59 +17,88 @@ blueprint = Blueprint(
 MAX_SIDE = 30
 
 
+class BadRequest(Exception):
+    """The browser sent something that isn't a game. The message is for the player."""
+
+
+@blueprint.errorhandler(BadRequest)
+def explain(error):
+    return jsonify({"error": str(error)}), 400
+
+
 class Match:
-    """A board together with the player's flags, the AI's flags and the result so far."""
+    """One player's game.
+
+    The server keeps nothing between moves. Every reply includes the saved game, the browser
+    holds on to it, and sends it back with the next move. So any number of people can play at
+    once, without a database. The saved game shows where the mines are to anyone who looks for
+    it, which is fine here: players can only spoil their own game.
+    """
 
     def __init__(self, size):
         self.size = size
         self.board = Minesweeper(size)
-        self.flagged = set()
-        self.ai_flagged = set()  # Tiles the AI has worked out to be mines
-        self.reason = ""  # Why the AI made its last move
         self.result = 0  # 1 is a win, -1 a loss, 0 still playing
-        self.chances = {}  # Empty before the first dig, after the end, or if too hard to count
+
+    @classmethod
+    def load(cls, saved):
+        """Rebuild the game that save() returned. It came from a browser, so check all of it."""
+        if not isinstance(saved, dict) or saved.get("size") not in list(SIZE_DICT):
+            raise BadRequest("Choose a board size first.")
+
+        match = cls(saved["size"])
+        board = match.board
+        mines = read_tiles(board, saved.get("mines"))
+        opened = read_tiles(board, saved.get("opened"))
+        if mines or opened:
+            if len(set(mines)) != board.bombs:
+                raise BadRequest("This saved game can't be read. Start a new one.")
+            board.restore(mines, opened)
+            match.result = board.get_result()
+        return match
+
+    def save(self):
+        return {"size": self.size, "mines": self.board.bomb_lst, "opened": self.board.get_uncovered()}
 
     def dig(self, row, column):
         # A finished game stays as it is
-        if self.result != 0:
-            return
-        self.reason = ""
-        self.result = self.board.turn(row, column)
-        self.chances = {}
         if self.result == 0:
-            try:
-                self.chances = mine_chances(self.board.get_board(), self.board.bombs)
-            except TooManyLayouts:
-                pass
+            self.result = self.board.turn(row, column)
+
+    def get_chances(self):
+        """Empty before the first dig, after the end, or if there is too much to count."""
+        if not self.board.started or self.result != 0:
+            return {}
+        try:
+            return mine_chances(self.board.get_board(), self.board.bombs)
+        except TooManyLayouts:
+            return {}
 
     def dig_ai(self):
-        if self.result != 0:
-            return
+        """Make the AI's move. Returns the reason and the tiles it knows to be mines."""
         board = self.board.get_board()
+        chances = self.get_chances()
         if not self.board.started:
             move = first_move(board)
-        elif self.chances:
-            move = choose_move(board, self.chances)
-            self.ai_flagged = {tile for tile, chance in self.chances.items() if chance == 1}
+        elif chances:
+            move = choose_move(board, chances)
         else:
             tile = next(
                 (r, c) for r, row in enumerate(board) for c, value in enumerate(row) if value is None
             )
             move = Move(tile, f"{name(tile)}: a guess, as there are too many possibilities to count.")
         self.dig(*move.tile)
-        self.reason = move.reason
+        return move.reason, [tile for tile, chance in chances.items() if chance == 1]
 
-    def state(self):
-        """The reply that the page draws the board from."""
+    def reply(self, **more):
+        """What the page needs to draw the board."""
         return jsonify({
+            "saved": self.save(),
             "board": self.board.get_board(),
-            "size": self.size,
             "mines": self.board.bombs,
-            "flagged": list(self.flagged),
-            "ai_flagged": list(self.ai_flagged),
-            "chances": chance_labels(self.chances),
-            "reason": self.reason,
+            "chances": chance_labels(self.get_chances()),
             "result": self.result,
+            **more,
         })
 
 
@@ -80,24 +107,30 @@ def chance_labels(chances):
     return [[row, column, percent(chance)] for (row, column), chance in chances.items()]
 
 
-# The server holds one match, shared by every open tab
-match = None
-
-# Flask answers requests at the same time, so moves take turns with this
-lock = Lock()
-
-
-def read_coords(data):
-    row, column = data["coords"].split(" ")
-    return int(row), int(column)
+def read_json():
+    try:
+        data = request.get_json(silent=True)
+    except RecursionError:  # Thousands of lists inside each other
+        data = None
+    if not isinstance(data, dict):
+        raise BadRequest("The server could not read that.")
+    return data
 
 
-@blueprint.before_request
-def need_a_board():
-    """Answer with a message when a move arrives before a board size was chosen."""
-    moves = ("minesweeper.resume", "minesweeper.dig", "minesweeper.flag", "minesweeper.dig_ai")
-    if match is None and request.endpoint in moves:
-        return jsonify({"error": "Choose a board size first."}), 409
+def read_tiles(board, tiles):
+    """Turn a list of [row, column] from the browser into tuples, if they are all on the board."""
+    if not isinstance(tiles, list):
+        raise BadRequest("The list of tiles is missing.")
+    for tile in tiles:
+        if not (
+            isinstance(tile, list)
+            and len(tile) == 2
+            and all(type(number) is int for number in tile)
+            and 0 <= tile[0] < board.rows
+            and 0 <= tile[1] < board.columns
+        ):
+            raise BadRequest("That tile is not on the board.")
+    return [tuple(tile) for tile in tiles]
 
 
 @blueprint.route("/")
@@ -105,51 +138,30 @@ def page():
     return render_template("minesweeper/page.html", sizes=SIZE_DICT)
 
 
-@blueprint.route("/initialise", methods=["POST"])
-def initialise():
-    global match
-    size = request.get_json()["size"]
-    if size not in SIZE_DICT:
-        return jsonify({"error": "Unknown board size."}), 400
-
-    with lock:
-        match = Match(size)
-        return match.state()
-
-
-@blueprint.route("/resume", methods=["POST"])
-def resume():
-    """The board as it was left, for when the player comes back to the page."""
-    with lock:
-        return match.state()
+@blueprint.route("/new", methods=["POST"])
+def new():
+    size = read_json().get("size")
+    if size not in list(SIZE_DICT):
+        raise BadRequest("Unknown board size.")
+    return Match(size).reply(reason="", ai_flagged=[], flagged=[])
 
 
 @blueprint.route("/dig", methods=["POST"])
 def dig():
-    with lock:
-        match.dig(*read_coords(request.get_json()))
-        return match.state()
-
-
-@blueprint.route("/flag", methods=["POST"])
-def flag():
-    data = request.get_json()
-    coords = read_coords(data)
-
-    # The page sends whether the cell is now flagged, so removing a flag is saved too
-    with lock:
-        if data["flagged"]:
-            match.flagged.add(coords)
-        else:
-            match.flagged.discard(coords)
-        return match.state()
+    data = read_json()
+    match = Match.load(data.get("saved"))
+    [tile] = read_tiles(match.board, [data.get("tile")])
+    match.dig(*tile)
+    return match.reply(reason="")
 
 
 @blueprint.route("/dig_ai", methods=["POST"])
 def dig_ai():
-    with lock:
-        match.dig_ai()
-        return match.state()
+    match = Match.load(read_json().get("saved"))
+    if match.result != 0:
+        return match.reply()
+    reason, ai_flagged = match.dig_ai()
+    return match.reply(reason=reason, ai_flagged=ai_flagged)
 
 
 @blueprint.route("/helper")
@@ -160,7 +172,7 @@ def helper():
 @blueprint.route("/advise", methods=["POST"])
 def advise():
     """Advise on a board that the player copied from a game somewhere else."""
-    data = request.get_json()
+    data = read_json()
     board, mines = data.get("board"), data.get("mines")
     if not is_board(board) or type(mines) is not int or mines < 0:
         return jsonify({"error": "Check the board size and the number of mines."}), 400
