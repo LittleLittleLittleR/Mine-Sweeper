@@ -39,6 +39,7 @@ Open <http://127.0.0.1:5000> and pick a game from the menu. Minesweeper starts w
 | Right-click a covered tile | Adds or removes your flag, shown on a red tile. A flagged tile cannot be dug by clicking |
 | **AI move** | The AI makes one move and gives its reason. Tiles it knows are mines turn brown, with a mine symbol |
 | **AI plays on** | The AI keeps moving until it wins or loses |
+| **Place flags** | Makes a click or tap place a flag instead of digging, for phones without a right-click |
 | **Show the odds** | Writes the chance of a mine, in percent, on every covered tile without a flag or mine symbol |
 
 The first dig on a board, whether yours or the AI's, is never a mine, and neither are the tiles next to it. You win when every tile without a mine is open. Digging a mine ends the game.
@@ -57,9 +58,10 @@ If no layout of mines fits what you entered, the page says so.
 
 ## Play minesweeper in the terminal
 
-Two older versions, without an AI player, are in `games/minesweeper/terminal/`:
+Two older versions, without an AI player, are in `games/minesweeper/terminal/`. The first one needs NumPy:
 
 ```bash
+python -m pip install numpy
 python games/minesweeper/terminal/minesweeper_v2.py
 python games/minesweeper/terminal/minesweeper.py
 ```
@@ -113,7 +115,7 @@ games/
     board.py             Rules: placing mines, digging, win and loss checks
     solver.py            The exact chance of a mine under each tile
     ai_player.py         Picks the safest tile and explains why
-    routes.py            Web pages and moves; holds the current match
+    routes.py            Web pages and moves; rebuilds each player's match
     templates/, static/  The two pages, their JavaScript and styles
     terminal/            The two older terminal games
 templates/, static/      The menu, and the layout and styles every game shares
@@ -137,14 +139,14 @@ The browser holds no game logic. It sends each action to the server as a JSON PO
 
 | Route | Request body | Purpose |
 | --- | --- | --- |
-| `initialise` | `{"size": "medium"}` | Start a new board |
-| `resume` | `{}` | Get the board as it was left |
-| `dig` | `{"coords": "3 4"}` | Dig row 3, column 4, counting from 0 |
-| `flag` | `{"coords": "3 4", "flagged": true}` | Add or remove your flag |
-| `dig_ai` | `{}` | Make one AI move |
+| `new` | `{"size": "medium"}` | Start a new board |
+| `dig` | `{"saved": {...}, "tile": [3, 4]}` | Dig row 3, column 4, counting from 0 |
+| `dig_ai` | `{"saved": {...}}` | Make one AI move |
 | `advise` | `{"board": [[null, 1, 0]], "mines": 1}` | Helper mode: advise on this board |
 
-All but the last return the board, its size and number of mines, both kinds of flag, the chance for each covered tile, the AI's reason and a `result`: `1` for a win, `-1` for a loss, `0` while the game continues. In the board, `null` is a covered tile and `-1` is a mine.
+The first three return the board, its number of mines, the chance for each covered tile and a `result`: `1` for a win, `-1` for a loss, `0` while the game continues. In the board, `null` is a covered tile and `-1` is a mine. AI moves add the reason and the tiles it knows are mines.
+
+The server remembers nothing between moves. Each reply has a `saved` game, which the browser keeps and sends back with the next move. This lets any number of people play at once without a database, and a game is still there when its player returns. It also means that players can look up where their own mines are.
 
 ## Develop and check
 
@@ -155,7 +157,7 @@ python -m pip install -r requirements-dev.txt
 python -m pytest
 ```
 
-While you work on the code, start the site with `flask run --debug` instead. It restarts when you save a Python file, which also clears the current game. Use it only on your own machine.
+While you work on the code, start the site with `flask run --debug` instead. It restarts when you save a Python file, and your game carries on. Use it only on your own machine.
 
 To watch the AI without a browser, start `python` in the top folder and paste this in, then press Enter until it runs. It plays one full game and prints the reason for each move, then `1` for a win or `-1` for a loss:
 
@@ -177,12 +179,15 @@ print(result)
 
 The look of the site is in `static/site.css`: the colours, the lettering, the stripes, the buttons and the layout of a game page. Styles that only one game needs go in that game's folder. The fonts, Shrikhand and DM Sans, are free to use under the Open Font License, included in `static/fonts/`.
 
+## Put it online
+
+The site is ready for [Vercel](https://vercel.com/docs/frameworks/backend/flask). Import the repository there and keep the suggested settings; it needs no database and no secret keys. `vercel.json` places it in Singapore and leaves out the files the site doesn't need. After that, every merge into `main` goes live.
+
 ## Known limitations
 
 **Minesweeper in the browser**
 
-- The server holds one board, shared by every open tab.
-- Flags need a right-click, so some phones cannot place them.
+- Two tabs in the same browser save to the same place, so the last one to move is the one that is kept.
 
 **Minesweeper in the terminal**
 

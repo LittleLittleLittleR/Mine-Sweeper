@@ -75,7 +75,9 @@ function set_tile(id, value) {
 
 async function advise() {
     const this_version = version;
-    const reply = await send('advise', {board: board, mines: document.getElementById('mines').valueAsNumber});
+    const mines = document.getElementById('mines').valueAsNumber;
+    const reply = await send('advise', {board: board, mines: mines})
+        .catch(() => ({error: "Can't reach the server. Try again."}));
     if (this_version !== version) {
         return; // The board or mine count changed while the server was thinking
     }

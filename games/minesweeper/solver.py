@@ -14,9 +14,9 @@ from collections import defaultdict
 from fractions import Fraction
 from math import comb
 
-# How many steps to spend on one part of the board before giving up, a few seconds at most.
+# How many steps to spend on one board before giving up, about a second.
 # Real games stay far below this. A sparse board typed into helper mode can go over it.
-MAX_STEPS = 500_000
+MAX_STEPS = 200_000
 
 
 class ImpossibleBoard(Exception):
@@ -44,7 +44,8 @@ def mine_chances(board, mines):
     covered = {(r, c) for r, line in enumerate(board) for c, value in enumerate(line) if value is None}
     clues = _find_clues(board)
     groups = _group_tiles(clues)
-    parts = [_count_layouts(part, clues) for part in _split_into_parts(groups)]
+    budget = _Budget(MAX_STEPS)
+    parts = [_count_layouts(part, clues, budget) for part in _split_into_parts(groups)]
     far_tiles = covered.difference(*(tiles for tiles, _ in groups))  # These touch no number
 
     # Ways to place whatever mines the parts leave over on the far tiles
@@ -136,7 +137,19 @@ def _split_into_parts(groups):
     return parts
 
 
-def _count_layouts(part, clues):
+class _Budget:
+    """Counts down the steps that all parts of a board share."""
+
+    def __init__(self, steps):
+        self.steps = steps
+
+    def spend(self, steps):
+        self.steps -= steps
+        if self.steps < 0:
+            raise TooManyLayouts
+
+
+def _count_layouts(part, clues, budget):
     """Count the ways to place mines in one part.
 
     Returns the part, {mines used: number of layouts}, and
@@ -149,7 +162,6 @@ def _count_layouts(part, clues):
     # A state is how many mines each clue still needs. Layouts that lead to the same state
     # can be finished in the same ways, so they are counted together.
     states = {tuple(clues[i][1] for i in clue_ids): {0: (1, ())}}
-    steps = 0
 
     for tiles, touching in part:
         places = [position[clue] for clue in touching]
@@ -165,9 +177,7 @@ def _count_layouts(part, clues):
                 for p in places:
                     new_needs[p] -= placed
                 ways = comb(len(tiles), placed)
-                steps += len(tallies)
-                if steps > MAX_STEPS:
-                    raise TooManyLayouts
+                budget.spend(len(tallies))
                 target = next_states.setdefault(tuple(new_needs), {})
                 for used, (count, group_mines) in tallies.items():
                     count, group_mines = count * ways, [m * ways for m in group_mines]

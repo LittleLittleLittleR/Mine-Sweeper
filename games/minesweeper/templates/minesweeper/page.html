@@ -23,10 +23,11 @@
 			<button onclick="dig_all()">AI plays on</button>
 		</div>
 		<label class="check"><input type="checkbox" id="show_chances" onchange="draw()"> Show the odds of a mine (%)</label>
+		<label class="check"><input type="checkbox" id="place_flags"> Place flags instead of digging</label>
 		<div id="result" role="status"></div>
 		<div class="note"><strong>Why the AI moved</strong><br><span id="reason"></span></div>
 		<div class="legend below_board">
-			<span class="board_button button_flagged"></span> Your flag (right-click a tile)
+			<span class="board_button button_flagged"></span> Your flag (right-click also works)
 			<span class="board_button ai_flagged"></span> The AI is certain this is a mine
 		</div>
 		<p class="below_board">Playing somewhere else? <a href="{{ url_for('minesweeper.helper') }}">Get advice on your own board</a>.</p>
