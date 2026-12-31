@@ -4,9 +4,11 @@ A website for strategy games in Python, each with a computer player built on log
 
 The minesweeper AI uses no machine learning and no language model. It sees only what a human player sees, and counts the layouts of mines that fit the numbers to find each tile's exact chance of being a mine. It digs the safest tile and says why.
 
-![A 16 by 16 minesweeper board partly solved by the AI: green opened tiles, covered tiles showing their chance of a mine, thick red borders on certain mines, and the reason for the last move above the board](docs/images/ai-medium-board.png)
+![The menu: the title Little R's Games in bold rounded letters, 1970s orange stripes, and game boxes for Minesweeper, Battleship and Chess](docs/images/menu.png)
 
-*A medium board part-way through an AI game, with the chances switched on. Green tiles are open, and each covered tile shows its chance of being a mine.*
+![A 16 by 16 minesweeper board partly solved by the AI: cream open tiles, amber covered tiles showing their chance of a mine, brown tiles with a mine symbol, and the reason for the last move beside the board](docs/images/ai-medium-board.png)
+
+*A medium board part-way through an AI game, with the odds switched on. Cream tiles are open, and the AI is certain that the brown tiles are mines.*
 
 It is for people who want to play, watch an AI explain its moves, or read a small example of probability at work in code.
 
@@ -28,18 +30,18 @@ python -m pip install -r requirements.txt
 python app.py
 ```
 
-Open <http://127.0.0.1:5000> and pick a game from the menu. In minesweeper, choose a board size first; the other controls need a board. Press Ctrl+C in the terminal to stop the server.
+Open <http://127.0.0.1:5000> and pick a game from the menu. Minesweeper starts with a board that fits your screen, or goes on with the one you left. Press Ctrl+C in the terminal to stop the server.
 
 | Control | What it does |
 | --- | --- |
-| **small**, **medium**, **large** | Starts a new board: 8x8, 16x16, or 16 rows by 30 columns |
+| **Small**, **Medium**, **Large** | Starts a new board: 8x8, 16x16, or 16 rows by 30 columns |
 | Left-click a covered tile | Digs it. A tile with no mines around it also opens its neighbours |
-| Right-click a covered tile | Adds or removes your flag, shown in solid red. A flagged tile cannot be dug by clicking |
-| **Dig 1** | The AI makes one move and gives its reason. Tiles it knows are mines get a thick red border |
-| **Dig All** | The AI keeps moving until it wins or loses |
-| **Show mine chances** | Writes the chance of a mine, in percent, on every covered tile |
+| Right-click a covered tile | Adds or removes your flag, shown on a red tile. A flagged tile cannot be dug by clicking |
+| **AI move** | The AI makes one move and gives its reason. Tiles it knows are mines turn brown, with a mine symbol |
+| **AI plays on** | The AI keeps moving until it wins or loses |
+| **Show the odds** | Writes the chance of a mine, in percent, on every covered tile without a flag or mine symbol |
 
-The first dig on a board, whether yours or the AI's, is never a mine, and neither are the tiles next to it. You win when every tile without a mine is open. If a mine is dug, it shows as `X` and the page says LOSE.
+The first dig on a board, whether yours or the AI's, is never a mine, and neither are the tiles next to it. You win when every tile without a mine is open. Digging a mine ends the game.
 
 You can take turns with the AI on the same board. It works from the open numbers and ignores your flags.
 
@@ -123,10 +125,11 @@ Each game keeps its rules, AI player and pages in its own folder, so one game ca
 ### Add a game
 
 1. Create `games/<name>/`, with the rules and the AI player in their own files.
-2. Add `routes.py` with a Flask blueprint: a group of pages that share one address. Name the blueprint after the game, using letters, digits and underscores, and give it a function called `page` at `/`.
+2. Add `routes.py` with a Flask blueprint: a group of pages that share one address. Name the blueprint after the game, using letters, digits and underscores, set its `static_folder` and `template_folder` as minesweeper does, and give it a function called `page` at `/`.
 3. Put its template in `templates/<name>/` inside that folder, starting with `{% extends "base.html" %}` for the shared header.
-4. In the folder's `__init__.py`, create `GAME` as `games/minesweeper/__init__.py` does. The `slug` must match the blueprint's name.
-5. Add it to `GAMES` in `games/__init__.py`. The menu shows it, and the tests in `tests/test_site.py` cover it.
+4. Draw the picture for its box in the menu, 236 by 170, and save it as `static/box.svg` inside that folder.
+5. In the folder's `__init__.py`, create `GAME` as `games/minesweeper/__init__.py` does. The `slug` must match the blueprint's name, and `colour` is the colour of the box.
+6. Add it to `GAMES` in `games/__init__.py`, and take it out of `COMING_SOON` if it is there. The menu shows it, and the tests in `tests/test_site.py` cover it.
 
 ### Minesweeper's moves
 
@@ -135,12 +138,13 @@ The browser holds no game logic. It sends each action to the server as a JSON PO
 | Route | Request body | Purpose |
 | --- | --- | --- |
 | `initialise` | `{"size": "medium"}` | Start a new board |
+| `resume` | `{}` | Get the board as it was left |
 | `dig` | `{"coords": "3 4"}` | Dig row 3, column 4, counting from 0 |
 | `flag` | `{"coords": "3 4", "flagged": true}` | Add or remove your flag |
 | `dig_ai` | `{}` | Make one AI move |
 | `advise` | `{"board": [[null, 1, 0]], "mines": 1}` | Helper mode: advise on this board |
 
-The first four return the board, both kinds of flag, the chance for each covered tile, the AI's reason and a `result`: `1` for a win, `-1` for a loss, `0` while the game continues. In the board, `null` is a covered tile and `-1` is a mine.
+All but the last return the board, its size and number of mines, both kinds of flag, the chance for each covered tile, the AI's reason and a `result`: `1` for a win, `-1` for a loss, `0` while the game continues. In the board, `null` is a covered tile and `-1` is a mine.
 
 ## Develop and check
 
@@ -170,6 +174,8 @@ while result == 0:
 
 print(result)
 ```
+
+The look of the site is in `static/site.css`: the colours, the lettering, the stripes, the buttons and the layout of a game page. Styles that only one game needs go in that game's folder. The fonts, Shrikhand and DM Sans, are free to use under the Open Font License, included in `static/fonts/`.
 
 ## Known limitations
 

@@ -6,6 +6,7 @@ from .routes import blueprint
 GAME = Game(
     slug="minesweeper",
     name="Minesweeper",
-    description="Clear the board without digging a mine, or let the AI work out which tiles are safe.",
+    description="Dig up every safe tile, or let the AI work out the odds.",
+    colour="#b93a1b",
     blueprint=blueprint,
 )

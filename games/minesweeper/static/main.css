@@ -1,77 +1,169 @@
-.controls{
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 8px;
-	margin-bottom: 12px;
-}
-.controls button{
-	padding: 8px 16px;
-	font-size: 1rem;
-}
-
-/* A wide board scrolls sideways on a small screen instead of wrapping */
-#board_div{
+/* Tiles shrink a little so that a wide board fits beside the controls, which take up 446px
+   with all the spacing. On a small screen the board scrolls sideways inside its frame. */
+.board_frame{
+	--tile: clamp(25px, (100vw - 446px) / var(--columns, 8) - 2px, 32px);
+	width: fit-content;
+	max-width: 100%;
+	padding: 12px;
 	overflow-x: auto;
-	white-space: nowrap;
-	line-height: 0;
+	border-radius: 14px;
+	background-color: var(--brown);
+}
+#board_div{
+	display: grid;
+	grid-template-columns: repeat(var(--columns, 8), var(--tile));
+	gap: 2px;
+	width: max-content;
 }
 
 .board_button{
-	height: 30px;
-	width: 30px;
+	display: grid;
+	place-items: center;
+	width: var(--tile);
+	height: var(--tile);
 	padding: 0;
-	border: 1px solid #777;
-	background-color: #aaa;
-	color: #000;
-	font-size: 18px;
-	line-height: 28px;
-	vertical-align: top;
+	border: 0;
+	border-radius: 5px;
+	font: 700 17px/1 "DM Sans", system-ui, sans-serif;
+	color: var(--brown);
+	background: var(--amber) center / 20px no-repeat;
+	box-shadow: inset 0 -3px 0 #b97a1c;
 }
-.button_uncovered{
-	background-color: #1c1;
+#board_div .board_button{
+	cursor: pointer;
 }
-.button_flagged{
-	background-color: #c11;
-	color: #fff;
+#board_div .board_button:not(.button_uncovered):hover{
+	filter: brightness(1.1);
+}
+/* Two rings, one dark and one light, so that one of them stands out on any tile */
+#board_div .board_button:focus-visible{
+	outline: 3px solid var(--brown);
+	outline-offset: -3px;
+	box-shadow: inset 0 0 0 6px var(--paper);
 }
 
-/* The AI's mines have a thick border, so they differ from the player's flags and can overlap them */
-.ai_flagged{
-	border: 4px solid #c11;
-	line-height: 22px;
+/* Open tiles */
+#board_div .button_uncovered{
+	background-color: var(--paper);
+	box-shadow: none;
+	cursor: default;
 }
+.number_1{ color: #22706a; }
+.number_2{ color: #96560f; }
+.number_3{ color: #bb3614; }
+.number_4{ color: #6b2e5a; }
+.number_5{ color: #6b2e1a; }
+.number_6{ color: #1f5f8a; }
 
 /* The chance of a mine on a covered tile */
 .chance{
 	font-size: 12px;
+	font-weight: 500;
 }
-.chance_safe:not(.button_flagged){
-	background-color: #bdf;
+.chance_safe{
+	background-color: #7fbdb0;
+	box-shadow: inset 0 -3px 0 #4b968a;
 }
-.chance_mine:not(.button_flagged){
-	background-color: #e99;
-}
-.advised{
-	outline: 4px solid #05c;
-	outline-offset: -2px;
-	position: relative; /* Keeps the outline above the next tile */
+.chance_mine{
+	background-color: #e98a66;
+	box-shadow: inset 0 -3px 0 #b85a37;
 }
 
-.message{
-	min-height: 1.5em;
+/* A mine the AI is certain of, the player's flag, and a tile with both */
+.ai_flagged{
+	background-color: #7a4a32;
+	background-image: url(mine.svg);
+	box-shadow: inset 0 -3px 0 #55301d;
+}
+.button_flagged{
+	background-color: var(--red);
+	background-image: url(flag.svg);
+	box-shadow: inset 0 -3px 0 #8d2810;
+}
+.button_flagged.ai_flagged{
+	box-shadow: inset 0 0 0 3px #f7e8c8;
+}
+/* The flag matters more than the number on the same tile */
+.button_flagged.chance{
+	color: transparent;
+}
+.exploded{
+	background-color: #d9261c;
+	background-image: url(mine.svg);
+	box-shadow: 0 0 0 2px var(--paper);
+}
+
+/* The tile that helper mode advises */
+.advised{
+	outline: 4px solid #1f5f8a;
+	outline-offset: -1px;
+	z-index: 1; /* Keeps the outline above the next tile */
+}
+
+#result:not(:empty){
+	margin-bottom: 16px;
+	font: 26px/1.1 Shrikhand, Georgia, serif;
+	color: #b3340f;
+}
+.legend{
+	display: grid;
+	grid-template-columns: auto 1fr;
+	align-items: center;
+	gap: 6px 10px;
+	margin: 16px 0;
+	font-size: 15px;
 }
 .legend .board_button{
-	display: inline-block;
-	box-sizing: border-box;
-	vertical-align: middle;
+	width: 26px;
+	height: 26px;
 }
+.check{
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin-bottom: 16px;
+}
+.check input{
+	width: 20px;
+	height: 20px;
+	margin: 0;
+	accent-color: var(--brown);
+}
+
+/* Helper mode */
 .controls input[type=number]{
-	width: 4em;
-	padding: 6px;
-	font-size: 1rem;
+	width: 74px;
+	padding: 7px 10px;
+	border: 2px solid var(--brown);
+	border-radius: 10px;
+	font: inherit;
+	color: inherit;
+	background-color: var(--paper);
 }
-.brush[aria-pressed=true]{
-	color: #fff;
-	background-color: #234;
+.controls label{
+	display: grid;
+	font-size: 15px;
+}
+.controls button.brush{
+	min-width: 44px;
+	padding: 9px 12px;
+}
+
+/* Room for the longest message, so the board doesn't move when it changes */
+.note{
+	min-height: 128px;
+}
+.board_side .note{
+	max-width: 440px;
+	min-height: 104px;
+	margin: 0 0 16px;
+}
+
+@media (max-width: 700px){
+	.board_frame{
+		--tile: 32px;
+	}
+	.note{
+		min-height: 104px;
+	}
 }

@@ -1,37 +1,257 @@
-/* Shared by the menu and every game. Styles for one game belong in that game's folder. */
+/* The look of the whole site: a 1970s board game box.
+   Shared by the menu and every game. Styles for one game belong in that game's folder. */
+
+@font-face{
+	font-family: Shrikhand;
+	src: url(fonts/shrikhand.woff2);
+	font-display: swap;
+}
+@font-face{
+	font-family: "DM Sans";
+	font-weight: 500;
+	src: url(fonts/dm-sans-500.woff2);
+	font-display: swap;
+}
+@font-face{
+	font-family: "DM Sans";
+	font-weight: 700;
+	src: url(fonts/dm-sans-700.woff2);
+	font-display: swap;
+}
+
+:root{
+	--cream: #f3e2bd;
+	--paper: #fdf5df;
+	--brown: #3a2417;
+	--rust: #6b2e1a;
+	--red: #c8401f;
+	--orange: #e27a2a;
+	--amber: #e3a63a;
+	--teal: #2f7f79;
+}
+
+*{
+	box-sizing: border-box;
+}
 body{
+	position: relative;
 	margin: 0;
-	font-family: system-ui, sans-serif;
-	color: #222;
-	background-color: #f6f6f4;
+	min-height: 100vh;
+	font: 500 17px/1.45 "DM Sans", system-ui, sans-serif;
+	color: var(--brown);
+	background-color: var(--cream);
 }
-.site_header{
-	padding: 12px 20px;
-	background-color: #234;
+
+/* The stripes: rings around one corner of the window. --inner is the radius of the
+   hole in the middle and --band the width of each colour. */
+body::before{
+	content: "";
+	position: fixed;
+	inset: 0;
+	z-index: -1;
+	--inner: min(230px, 18vw);
+	--band: min(58px, 5vw);
+	background: radial-gradient(
+		circle at var(--corner, 100% 100%),
+		var(--cream) calc(var(--inner) - 1px),
+		var(--amber) var(--inner) calc(var(--inner) + var(--band) - 1px),
+		var(--orange) calc(var(--inner) + var(--band)) calc(var(--inner) + 2 * var(--band) - 1px),
+		var(--red) calc(var(--inner) + 2 * var(--band)) calc(var(--inner) + 3 * var(--band) - 1px),
+		var(--rust) calc(var(--inner) + 3 * var(--band)) calc(var(--inner) + 4 * var(--band) - 1px),
+		transparent calc(var(--inner) + 4 * var(--band))
+	);
 }
-.site_header a{
-	color: #fff;
-	font-weight: 600;
+.menu::before{
+	--corner: 100% 0;
+}
+
+h1, h2, .home_link{
+	margin: 0;
+	font-family: Shrikhand, Georgia, serif;
+	font-weight: 400;
+	line-height: 1.05;
+}
+h1{
+	font-size: 40px;
+}
+a{
+	color: inherit;
+}
+:focus-visible{
+	outline: 3px solid var(--teal);
+	outline-offset: 3px;
+}
+
+header{
+	padding: 20px 32px 0;
+}
+.home_link{
+	font-size: 22px;
 	text-decoration: none;
+}
+.home_link:hover{
+	color: var(--red);
 }
 main{
-	max-width: 1100px;
-	margin: auto;
-	padding: 20px;
+	max-width: 1420px;
+	padding: 24px 32px 48px;
+}
+
+/* Menu */
+.menu main{
+	padding: 56px 60px;
+}
+.menu h1{
+	font-size: clamp(54px, 9vw, 92px);
+	line-height: 0.98;
+}
+.tagline{
+	max-width: 400px;
+	margin: 24px 0 44px;
+	font-size: 20px;
 }
 .game_list{
-	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-	gap: 16px;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 32px;
 }
-.game_card{
-	padding: 4px 20px;
-	border: 1px solid #ccc;
-	border-radius: 8px;
-	color: inherit;
-	background-color: #fff;
+.game_box{
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	width: 250px;
+	height: 330px;
+	overflow: hidden;
+	border-radius: 10px;
+	color: var(--cream);
 	text-decoration: none;
+	box-shadow: 7px 7px 0 #3a241740;
+	transition: transform 0.15s, box-shadow 0.15s;
 }
-.game_card:hover, .game_card:focus-visible{
-	border-color: #234;
+a.game_box:hover, a.game_box:focus-visible{
+	transform: translate(-3px, -3px);
+	box-shadow: 10px 10px 0 #3a241740;
+}
+.game_box h2{
+	padding: 22px 20px 0;
+	font-size: 28px;
+}
+.game_box p{
+	margin: 8px 20px 0;
+	font-size: 15px;
+	line-height: 1.35;
+}
+.game_box img{
+	display: block;
+	width: 100%;
+	margin-top: auto;
+}
+
+/* A game page: the controls, with the board beside them */
+.game{
+	display: flex;
+	align-items: flex-start;
+	gap: 40px;
+}
+.panel{
+	flex: 0 0 300px;
+}
+.panel h1{
+	margin-bottom: 18px;
+}
+.panel p{
+	margin: 0 0 16px;
+}
+.controls{
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	margin-bottom: 16px;
+}
+.controls button{
+	padding: 9px 18px;
+	border: 2px solid var(--brown);
+	border-radius: 99px;
+	font: 700 16px/1.3 "DM Sans", system-ui, sans-serif;
+	color: var(--brown);
+	background-color: var(--cream);
+	cursor: pointer;
+}
+.controls button:hover{
+	background-color: var(--amber);
+}
+.controls button.main_button, .controls button[aria-pressed=true]{
+	color: var(--cream);
+	background-color: var(--brown);
+}
+.controls button.main_button:hover{
+	border-color: var(--rust);
+	background-color: var(--rust);
+}
+.board_side{
+	flex: 1;
+	min-width: 0; /* Lets a board that is too wide scroll in its frame */
+}
+.note{
+	padding: 14px 18px;
+	border-radius: 12px;
+	background-color: var(--paper);
+}
+
+@media (max-width: 700px){
+	header{
+		padding: 16px 20px 0;
+	}
+	main, .menu main{
+		padding: 20px 20px 40px;
+	}
+	/* In the top corner, and scrolling away with the page, so text never runs over the stripes */
+	body::before{
+		position: absolute;
+		--corner: 100% 0;
+		--inner: 12vw;
+		--band: 4vw;
+	}
+	.game_list{
+		gap: 20px;
+	}
+	.game_box{
+		width: calc(50% - 10px);
+		height: 250px;
+	}
+	.game_box h2{
+		padding: 16px 14px 0;
+		font-size: 20px;
+	}
+	.game_box p{
+		margin: 6px 14px 0;
+		font-size: 14px;
+	}
+
+	/* One column, with the board straight after the controls and the rest below it */
+	.game{
+		flex-direction: column;
+		gap: 0;
+	}
+	.panel{
+		display: contents;
+	}
+	.panel > *{
+		width: 100%;
+	}
+	.panel > .below_board{
+		order: 1;
+		margin: 16px 0 0;
+	}
+	.board_side{
+		flex: none;
+		width: 100%;
+		margin-top: 16px;
+	}
+}
+@media (prefers-reduced-motion: reduce){
+	.game_box{
+		transition: none;
+	}
 }

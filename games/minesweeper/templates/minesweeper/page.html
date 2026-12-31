@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Minesweeper - Little R's games{% endblock %}
+{% block title %}Minesweeper - Little R's Games{% endblock %}
 
 {% block head %}
 	<link rel="stylesheet" href="{{ url_for('minesweeper.static', filename='main.css') }}">
@@ -9,23 +9,30 @@
 {% endblock %}
 
 {% block content %}
-<h1>Minesweeper</h1>
-<p>Playing somewhere else? <a href="{{ url_for('minesweeper.helper') }}">Get advice on your own board</a>.</p>
-<div class="controls">
-	<button onclick="initialise('small')">small</button>
-	<button onclick="initialise('medium')">medium</button>
-	<button onclick="initialise('large')">large</button>
+<div class="game">
+	<div class="panel">
+		<h1>Minesweeper</h1>
+		<p>Mines left: <strong id="mines_left"></strong></p>
+		<div class="controls" role="group" aria-label="New game">
+			{% for size in sizes %}
+			<button class="size" data-size="{{ size }}" onclick="initialise('{{ size }}')">{{ size|capitalize }}</button>
+			{% endfor %}
+		</div>
+		<div class="controls">
+			<button class="main_button" onclick="dig_one()">AI move</button>
+			<button onclick="dig_all()">AI plays on</button>
+		</div>
+		<label class="check"><input type="checkbox" id="show_chances" onchange="draw()"> Show the odds of a mine (%)</label>
+		<div id="result" role="status"></div>
+		<div class="note"><strong>Why the AI moved</strong><br><span id="reason"></span></div>
+		<div class="legend below_board">
+			<span class="board_button button_flagged"></span> Your flag (right-click a tile)
+			<span class="board_button ai_flagged"></span> The AI is certain this is a mine
+		</div>
+		<p class="below_board">Playing somewhere else? <a href="{{ url_for('minesweeper.helper') }}">Get advice on your own board</a>.</p>
+	</div>
+	<div class="board_side">
+		<div class="board_frame"><div id="board_div"></div></div>
+	</div>
 </div>
-<div class="controls">
-	<button onclick="dig_one()">Dig 1</button>
-	<button onclick="dig_all()">Dig All</button>
-	<label><input type="checkbox" id="show_chances" onchange="draw()"> Show mine chances (%)</label>
-	<strong id="result"></strong>
-</div>
-<p id="reason" class="message"></p>
-<div id="board_div"></div>
-<p class="legend">
-	<span class="board_button button_flagged"></span> your flag
-	<span class="board_button ai_flagged"></span> the AI is certain this is a mine
-</p>
 {% endblock %}
