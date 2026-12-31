@@ -7,7 +7,7 @@ from flask import Blueprint, jsonify, render_template
 
 from ..web import BadRequest, chance_labels, explain, read_json, read_tiles
 from .ai_player import Shot, choose_shot, name
-from .fleet import SHIPS, SIZE, Fleet, keep_on_board
+from .fleet import SHIPS, SIZE, Fleet
 from .solver import ImpossibleBoard, TooManyFleets, ship_chances
 
 blueprint = Blueprint(
@@ -20,7 +20,8 @@ class Match:
     """One player's game against the AI.
 
     As in minesweeper, the server keeps nothing between moves: the browser holds the saved game
-    and sends it back with the next move. Players could look up the AI's fleet in it, which only
+    and sends it back with the next move. The browser also lets players arrange their ships, by
+    changing the places in the saved game before the first shot. Players could look up the AI's fleet in it, which only
     spoils their own game. The AI never looks at the player's fleet.
     """
 
@@ -148,27 +149,6 @@ def new():
     return Match(Fleet.at_random(), Fleet.at_random()).reply(
         events=[], last={"you": None, "enemy": None}, your_reason="", enemy_reason=""
     )
-
-
-@blueprint.route("/place", methods=["POST"])
-def place():
-    """Move or turn one of the player's own ships before the first shot."""
-    data = read_json()
-    match = Match.load(data.get("saved"))
-    if match.you.shots or match.enemy.shots:
-        raise BadRequest("Ships can't move once the game has started.")
-    ship, down = data.get("ship"), data.get("down")
-    if type(ship) is not int or not 0 <= ship < len(SHIPS) or type(down) is not bool:
-        raise BadRequest("Choose one of your ships first.")
-    [(row, column)] = read_tiles([data.get("tile")], SIZE, SIZE)
-
-    ship_name, length = SHIPS[ship]
-    places = match.you.places[:]
-    places[ship] = (*keep_on_board(length, row, column, down), down)
-    match.you = Fleet(places)
-    if not match.you.is_allowed():
-        raise BadRequest(f"The {ship_name.lower()} would overlap another ship there.")
-    return match.reply()
 
 
 @blueprint.route("/fire", methods=["POST"])

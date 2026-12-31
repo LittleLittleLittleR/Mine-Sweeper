@@ -4,7 +4,7 @@ let marks = {}; // 'row column' to 'miss' or 'hit'. Tiles not fired at are left 
 let brush = 'miss'; // What a press puts on a tile
 let advice = null; // The server's last advice, until the board changes
 let version = 0; // Goes up with every change to the board or the sunk ships
-let tiles;
+let ocean;
 
 function set_brush(value) {
     brush = value;
@@ -38,7 +38,7 @@ function draw() {
     if (advice) {
         classes[advice.tile.join(' ')] = ['advised'];
     }
-    draw_board(tiles, classes, advice ? advice.chances : []);
+    draw_board(ocean, classes, advice ? advice.chances : []);
 }
 
 // Pressing a tile again with the same mark takes the mark away
@@ -70,7 +70,7 @@ async function advise() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-    tiles = make_board(document.getElementById('board_div'), mark);
+    ocean = make_board(document.getElementById('board_div'), mark);
     set_brush('miss');
     clear_all(); // Some browsers keep ticked boxes after a refresh
 });

@@ -10,7 +10,7 @@ The AI players use no machine learning and no language model. They see only what
 
 *A medium board part-way through an AI game, with the odds switched on. Cream tiles are open, and the AI is certain that the brown tiles are mines.*
 
-![Two battleship boards side by side, enemy waters and your fleet: red pegs for hits, white pegs for misses, and on every other tile the chance of a ship, more orange where it is higher](docs/images/battleship-odds.png)
+![Two battleship boards side by side, enemy waters and your fleet: drawings of ships, bursts for hits, white pegs for misses, and on every other tile the chance of a ship, more orange where it is higher](docs/images/battleship-odds.png)
 
 *Battleship with the odds switched on. The most orange tiles are the likeliest to hide a ship.*
 
@@ -71,14 +71,15 @@ You and an enemy AI each hide five ships on a 10 by 10 board, then take turns to
 | Control | What it does |
 | --- | --- |
 | **Shuffle my ships** | Hides both fleets again. After the first shot the button reads **New game** |
-| Press one of your ships, then a tile | Moves the ship there, before the first shot |
-| Press the same ship twice | Turns it, before the first shot |
+| Drag one of your ships | Moves it, before the first shot. Its shadow shows where it will land, in red if another ship is in the way |
+| Press one of your ships | Turns it, before the first shot. The R key turns a ship while you drag it |
+| Arrow keys, Enter | Moves or turns the ship you reached with the Tab key, before the first shot |
 | Press a tile in enemy waters | Fires at it, and the enemy fires back |
 | **AI move** | The AI fires one shot for you and gives its reason |
 | **AI plays on** | The AI keeps firing for you until the game ends. Press again to pause |
 | **Show the odds** | Writes the chance of a ship, in percent, on every tile not fired at. On your own board, these are the odds the enemy goes by |
 
-A red peg is a hit and a white peg a miss. A sunk ship turns brown on the board, and its name is crossed out below. The page always shows why the enemy AI chose its shot.
+A white peg is a miss and a burst is a hit. A sunk ship turns dark, with a burnt hole in each tile, and its name is crossed out below. If your device is set to show less motion, the splashes and explosions are left out. The page always shows why the enemy AI chose its shot.
 
 #### Get advice on your own game
 
@@ -207,17 +208,16 @@ Minesweeper, under `/minesweeper/`:
 
 The first three return the board, its number of mines, the chance for each covered tile and the `result`. In the board, `null` is a covered tile and `-1` is a mine. AI moves add the reason and the tiles it knows are mines.
 
-Battleship, under `/battleship/`. Ships are numbered from 0, the carrier, to 4, the destroyer:
+Battleship, under `/battleship/`. In `advise`, ships are numbered from 0, the carrier, to 4, the destroyer:
 
 | Route | Request body | Purpose |
 | --- | --- | --- |
 | `new` | `{}` | Start a new game with two random fleets |
-| `place` | `{"saved": {...}, "ship": 4, "tile": [0, 0], "down": true}` | Move or turn one of your ships before the first shot |
 | `fire` | `{"saved": {...}, "tile": [3, 4]}` | Fire, then let the enemy fire back |
 | `fire_ai` | `{"saved": {...}}` | Let the AI choose your shot |
 | `advise` | `{"misses": [[0, 0]], "hits": [[4, 4]], "sunk": []}` | Helper mode: advise on these shots |
 
-The first four return `you` and `enemy`, each with its misses, hits, ships and chances, and the `result`. Shots add what happened and the AI's reasons.
+The first three return `you` and `enemy`, each with its misses, hits, ships and chances, and the `result`. Shots add what happened and the AI's reasons. Arranging your ships happens in the browser, which changes their places in the `saved` game. The server checks the whole fleet with every shot.
 
 ## Develop and check
 

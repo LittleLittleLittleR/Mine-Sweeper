@@ -219,28 +219,11 @@ def test_ai_plays_a_whole_game_and_explains_each_shot(client):
         assert reply["your_reason"]
 
 
-def test_ships_can_be_moved_and_turned_before_the_start(client):
-    reply = post(client, "place", saved=saved_game(), ship=4, tile=[9, 9], down=False).get_json()
-    assert reply["you"]["ships"][4]["tiles"] == [[9, 8], [9, 9]]  # Slides back onto the board
-    reply = post(client, "place", saved=saved_game(), ship=0, tile=[9, 9], down=True).get_json()
-    assert reply["you"]["ships"][0]["tiles"][0] == [5, 9]
-
-    overlap = post(client, "place", saved=saved_game(), ship=4, tile=[0, 0], down=True)
-    assert overlap.status_code == 400
-    assert "destroyer would overlap" in overlap.get_json()["error"]
-    started = post(client, "place", saved=saved_game([(9, 9)]), ship=4, tile=[9, 9], down=True)
-    assert started.status_code == 400
-
-
-@pytest.mark.parametrize(
-    "change",
-    [
-        {"ship": 5}, {"ship": -1}, {"ship": True}, {"ship": None}, {"down": 1}, {"tile": [10, 0]}, {"tile": None}
-    ],
-)
-def test_bad_place_is_refused(client, change):
-    data = {"saved": saved_game(), "ship": 4, "tile": [9, 9], "down": True, **change}
-    assert post(client, "place", **data).status_code == 400
+def test_player_can_arrange_their_ships(client):
+    game = saved_game()
+    game["you"]["places"] = [[row, 9, True] for row in (0, 5)] + [[0, 0, False], [1, 0, False], [9, 0, False]]
+    reply = post(client, "fire", saved=game, tile=[9, 9]).get_json()
+    assert reply["you"]["ships"][1]["tiles"] == [[5, 9], [6, 9], [7, 9], [8, 9]]
 
 
 @pytest.mark.parametrize(
@@ -261,14 +244,14 @@ def test_bad_place_is_refused(client, change):
     ],
 )
 @pytest.mark.parametrize("side", ["you", "enemy"])
-@pytest.mark.parametrize("action", ["fire", "fire_ai", "place"])
+@pytest.mark.parametrize("action", ["fire", "fire_ai"])
 def test_changed_saved_game_is_refused(client, action, side, fleet):
-    reply = post(client, action, saved={**saved_game(), side: fleet}, tile=[0, 0], ship=0, down=True)
+    reply = post(client, action, saved={**saved_game(), side: fleet}, tile=[0, 0])
     assert reply.status_code == 400
     assert reply.get_json()["error"]
 
 
-@pytest.mark.parametrize("action", ["new", "place", "fire", "fire_ai", "advise"])
+@pytest.mark.parametrize("action", ["new", "fire", "fire_ai", "advise"])
 @pytest.mark.parametrize("body", ["", "[]", "5", "{", "[" * 60_000], ids=["empty", "list", "number", "broken", "deep"])
 def test_request_that_is_not_a_game_is_refused(client, action, body):
     reply = client.post(f"/battleship/{action}", data=body, content_type="application/json")
