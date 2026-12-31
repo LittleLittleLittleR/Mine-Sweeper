@@ -3,27 +3,20 @@
 The rules are in board.py, the AI player is in ai_player.py and the maths is in solver.py.
 """
 
-from flask import Blueprint, jsonify, render_template, request
+from flask import Blueprint, jsonify, render_template
 
-from .ai_player import Move, choose_move, first_move, name, percent
+from ..web import BadRequest, chance_labels, explain, read_json, read_tiles
+from .ai_player import Move, choose_move, first_move, name
 from .board import SIZE_DICT, Minesweeper
 from .solver import ImpossibleBoard, TooManyLayouts, mine_chances
 
 blueprint = Blueprint(
     "minesweeper", __name__, template_folder="templates", static_folder="static"
 )
+blueprint.register_error_handler(BadRequest, explain)
 
 # The largest board helper mode accepts
 MAX_SIDE = 30
-
-
-class BadRequest(Exception):
-    """The browser sent something that isn't a game. The message is for the player."""
-
-
-@blueprint.errorhandler(BadRequest)
-def explain(error):
-    return jsonify({"error": str(error)}), 400
 
 
 class Match:
@@ -48,8 +41,8 @@ class Match:
 
         match = cls(saved["size"])
         board = match.board
-        mines = read_tiles(board, saved.get("mines"))
-        opened = read_tiles(board, saved.get("opened"))
+        mines = read_tiles(saved.get("mines"), board.rows, board.columns)
+        opened = read_tiles(saved.get("opened"), board.rows, board.columns)
         if mines or opened:
             if len(set(mines)) != board.bombs:
                 raise BadRequest("This saved game can't be read. Start a new one.")
@@ -102,37 +95,6 @@ class Match:
         })
 
 
-def chance_labels(chances):
-    """JSON has no tuples as keys, so send a list of [row, column, percentage]."""
-    return [[row, column, percent(chance)] for (row, column), chance in chances.items()]
-
-
-def read_json():
-    try:
-        data = request.get_json(silent=True)
-    except RecursionError:  # Thousands of lists inside each other
-        data = None
-    if not isinstance(data, dict):
-        raise BadRequest("The server could not read that.")
-    return data
-
-
-def read_tiles(board, tiles):
-    """Turn a list of [row, column] from the browser into tuples, if they are all on the board."""
-    if not isinstance(tiles, list):
-        raise BadRequest("The list of tiles is missing.")
-    for tile in tiles:
-        if not (
-            isinstance(tile, list)
-            and len(tile) == 2
-            and all(type(number) is int for number in tile)
-            and 0 <= tile[0] < board.rows
-            and 0 <= tile[1] < board.columns
-        ):
-            raise BadRequest("That tile is not on the board.")
-    return [tuple(tile) for tile in tiles]
-
-
 @blueprint.route("/")
 def page():
     return render_template("minesweeper/page.html", sizes=SIZE_DICT)
@@ -150,7 +112,7 @@ def new():
 def dig():
     data = read_json()
     match = Match.load(data.get("saved"))
-    [tile] = read_tiles(match.board, [data.get("tile")])
+    [tile] = read_tiles([data.get("tile")], match.board.rows, match.board.columns)
     match.dig(*tile)
     return match.reply(reason="")
 

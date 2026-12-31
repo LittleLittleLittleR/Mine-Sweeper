@@ -100,11 +100,6 @@
 	z-index: 1; /* Keeps the outline above the next tile */
 }
 
-#result:not(:empty){
-	margin-bottom: 16px;
-	font: 26px/1.1 Shrikhand, Georgia, serif;
-	color: #b3340f;
-}
 .legend{
 	display: grid;
 	grid-template-columns: auto 1fr;
@@ -116,18 +111,6 @@
 .legend .board_button{
 	width: 26px;
 	height: 26px;
-}
-.check{
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	margin-bottom: 16px;
-}
-.check input{
-	width: 20px;
-	height: 20px;
-	margin: 0;
-	accent-color: var(--brown);
 }
 
 /* Helper mode */

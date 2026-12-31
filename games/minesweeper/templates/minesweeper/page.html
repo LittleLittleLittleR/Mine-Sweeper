@@ -4,6 +4,7 @@
 
 {% block head %}
 	<link rel="stylesheet" href="{{ url_for('minesweeper.static', filename='main.css') }}">
+	<script src="{{ url_for('static', filename='send.js') }}"></script>
 	<script src="{{ url_for('minesweeper.static', filename='tiles.js') }}"></script>
 	<script src="{{ url_for('minesweeper.static', filename='main.js') }}"></script>
 {% endblock %}

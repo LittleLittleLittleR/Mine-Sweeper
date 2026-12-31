@@ -199,6 +199,25 @@ a.game_box:hover, a.game_box:focus-visible{
 	background-color: var(--paper);
 }
 
+/* How the last game ended */
+#result:not(:empty){
+	margin-bottom: 16px;
+	font: 26px/1.1 Shrikhand, Georgia, serif;
+	color: #b3340f;
+}
+.check{
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin-bottom: 16px;
+}
+.check input{
+	width: 20px;
+	height: 20px;
+	margin: 0;
+	accent-color: var(--brown);
+}
+
 @media (max-width: 700px){
 	header{
 		padding: 16px 20px 0;
