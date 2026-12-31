@@ -2,7 +2,7 @@
 
 from flask import Flask, render_template
 
-from games import GAMES
+from games import COMING_SOON, GAMES
 
 
 def create_app():
@@ -14,7 +14,7 @@ def create_app():
 
     @app.route("/")
     def menu():
-        return render_template("menu.html", games=GAMES)
+        return render_template("menu.html", games=GAMES, coming_soon=COMING_SOON)
 
     return app
 

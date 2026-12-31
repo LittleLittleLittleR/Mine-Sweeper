@@ -19,7 +19,7 @@ def post(client, action, **data):
     return client.post(f"/minesweeper/{action}", json=data)
 
 
-@pytest.mark.parametrize("action", ["dig", "flag", "dig_ai"])
+@pytest.mark.parametrize("action", ["resume", "dig", "flag", "dig_ai"])
 def test_move_before_choosing_a_size_gives_a_message(client, action):
     reply = post(client, action, coords="0 0", flagged=True)
     assert reply.status_code == 409
@@ -179,3 +179,9 @@ def test_moves_at_the_same_time_take_turns(client):
         for _ in range(5):
             post(client, "initialise", size="large")
             assert not any("a guess" in reason for reason in pool.map(one_move, range(100)))
+
+
+def test_board_is_still_there_after_leaving_the_page(client):
+    post(client, "initialise", size="small")
+    left = post(client, "dig_ai").get_json()
+    assert post(client, "resume").get_json() == left

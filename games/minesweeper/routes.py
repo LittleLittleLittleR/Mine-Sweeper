@@ -23,6 +23,7 @@ class Match:
     """A board together with the player's flags, the AI's flags and the result so far."""
 
     def __init__(self, size):
+        self.size = size
         self.board = Minesweeper(size)
         self.flagged = set()
         self.ai_flagged = set()  # Tiles the AI has worked out to be mines
@@ -64,6 +65,8 @@ class Match:
         """The reply that the page draws the board from."""
         return jsonify({
             "board": self.board.get_board(),
+            "size": self.size,
+            "mines": self.board.bombs,
             "flagged": list(self.flagged),
             "ai_flagged": list(self.ai_flagged),
             "chances": chance_labels(self.chances),
@@ -92,14 +95,14 @@ def read_coords(data):
 @blueprint.before_request
 def need_a_board():
     """Answer with a message when a move arrives before a board size was chosen."""
-    moves = ("minesweeper.dig", "minesweeper.flag", "minesweeper.dig_ai")
+    moves = ("minesweeper.resume", "minesweeper.dig", "minesweeper.flag", "minesweeper.dig_ai")
     if match is None and request.endpoint in moves:
         return jsonify({"error": "Choose a board size first."}), 409
 
 
 @blueprint.route("/")
 def page():
-    return render_template("minesweeper/page.html")
+    return render_template("minesweeper/page.html", sizes=SIZE_DICT)
 
 
 @blueprint.route("/initialise", methods=["POST"])
@@ -111,6 +114,13 @@ def initialise():
 
     with lock:
         match = Match(size)
+        return match.state()
+
+
+@blueprint.route("/resume", methods=["POST"])
+def resume():
+    """The board as it was left, for when the player comes back to the page."""
+    with lock:
         return match.state()
 
 

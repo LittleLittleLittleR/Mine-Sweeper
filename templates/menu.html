@@ -1,13 +1,25 @@
 {% extends "base.html" %}
 
+{% block page_class %}menu{% endblock %}
+{% block header %}{% endblock %}
+
 {% block content %}
-<h1>Choose a game</h1>
+<h1>Little R's<br>Games</h1>
+<p class="tagline">Classic strategy games, with a computer player that knows the odds and tells you why.</p>
 <div class="game_list">
 	{% for game in games %}
-	<a class="game_card" href="{{ url_for(game.slug ~ '.page') }}">
+	<a class="game_box" style="background-color: {{ game.colour }}" href="{{ url_for(game.slug ~ '.page') }}">
 		<h2>{{ game.name }}</h2>
 		<p>{{ game.description }}</p>
+		<img src="{{ url_for(game.slug ~ '.static', filename='box.svg') }}" alt="">
 	</a>
+	{% endfor %}
+	{% for name, colour, picture in coming_soon %}
+	<div class="game_box" style="background-color: {{ colour }}">
+		<h2>{{ name }}</h2>
+		<p>Coming soon</p>
+		<img src="{{ url_for('static', filename=picture) }}" alt="">
+	</div>
 	{% endfor %}
 </div>
 {% endblock %}

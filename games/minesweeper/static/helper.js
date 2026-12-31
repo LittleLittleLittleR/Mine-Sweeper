@@ -39,14 +39,13 @@ function show_advice(text) {
 function clear_advice() {
     version++;
     advice = null;
-    show_advice('');
+    show_advice('Fill in your board, then press Get advice.');
     draw();
 }
 
 function draw() {
     const chances = read_chances(advice ? advice.chances : []);
-    const board_div = document.getElementById('board_div');
-    board_div.replaceChildren();
+    const board_div = clear_board(board[0].length);
 
     board.forEach((row, i) => {
         row.forEach((value, j) => {
@@ -54,8 +53,7 @@ function draw() {
             button.id = `${i} ${j}`;
             button.className = 'board_button';
             if (value !== null) {
-                button.classList.add('button_uncovered');
-                button.textContent = value || '';
+                show_number(button, value);
             } else if (button.id in chances) {
                 show_chance(button, chances[button.id]);
             }
@@ -64,7 +62,6 @@ function draw() {
             }
             board_div.append(button);
         });
-        board_div.append(document.createElement('br'));
     });
 }
 

@@ -3,12 +3,15 @@
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<title>{% block title %}Little R's games{% endblock %}</title>
+	<title>{% block title %}Little R's Games{% endblock %}</title>
+	<link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}">
 	<link rel="stylesheet" href="{{ url_for('static', filename='site.css') }}">
 	{% block head %}{% endblock %}
 </head>
-<body>
-	<header class="site_header"><a href="{{ url_for('menu') }}">Little R's games</a></header>
+<body class="{% block page_class %}{% endblock %}">
+	{% block header %}
+	<header><a class="home_link" href="{{ url_for('menu') }}">Little R's Games</a></header>
+	{% endblock %}
 	<main>{% block content %}{% endblock %}</main>
 </body>
 </html>

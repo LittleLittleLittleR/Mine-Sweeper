@@ -1,8 +1,8 @@
 // Addresses such as 'dig' are relative, so they stay under this game's own /minesweeper/ path.
 
 let state = null; // The server's last reply, kept so the chances can be shown or hidden at once
-let game_number = 0; // Goes up with each new board, so Dig All stops when one is started
-let digging_all = null; // The number of the game that Dig All is playing
+let game_number = 0; // Goes up with each new board, so "AI plays on" stops when one is started
+let digging_all = null; // The number of the game that "AI plays on" is playing
 
 function show_message(text) {
     document.getElementById('result').textContent = text;
@@ -17,8 +17,8 @@ function draw() {
     const flagged = new Set(state.flagged.map(coords => coords.join(' ')));
     const ai_flagged = new Set(state.ai_flagged.map(coords => coords.join(' ')));
     const show_chances = document.getElementById('show_chances').checked;
-    const board_div = document.getElementById('board_div');
-    board_div.replaceChildren();
+    const board_div = clear_board(state.board[0].length);
+    let found = 0; // Covered tiles with either kind of flag
 
     state.board.forEach((row, i) => {
         row.forEach((value, j) => {
@@ -33,28 +33,37 @@ function draw() {
                     button.onclick = () => dig(button.id);
                 }
 
-                if (show_chances && button.id in chances) {
-                    show_chance(button, chances[button.id]);
-                }
+                // The two kinds of flag can be on the same tile, and then both show
                 if (ai_flagged.has(button.id)) {
                     button.classList.add('ai_flagged');
+                    button.setAttribute('aria-label', 'mine, says the AI');
                 }
                 if (flagged.has(button.id)) {
                     button.classList.add('button_flagged');
+                    button.setAttribute('aria-label', 'your flag');
+                }
+                if (ai_flagged.has(button.id) || flagged.has(button.id)) {
+                    found++;
+                }
+                if (show_chances && button.id in chances && !ai_flagged.has(button.id)) {
+                    show_chance(button, chances[button.id]);
                 }
             } else if (value === -1) {
-                button.textContent = 'X';
+                button.classList.add('exploded');
+                button.setAttribute('aria-label', 'mine');
             } else {
-                button.classList.add('button_uncovered');
-                button.textContent = value || '';
+                show_number(button, value);
             }
             board_div.append(button);
         });
-        board_div.append(document.createElement('br'));
     });
 
-    show_message({'1': 'WIN', '-1': 'LOSE', '0': ''}[state.result]);
-    document.getElementById('reason').textContent = state.reason;
+    document.getElementById('mines_left').textContent = state.mines - found;
+    for (const button of document.querySelectorAll('.size')) {
+        button.setAttribute('aria-pressed', button.dataset.size === state.size);
+    }
+    show_message({'1': 'Board cleared!', '-1': 'Boom! That was a mine.', '0': ''}[state.result]);
+    document.getElementById('reason').textContent = state.reason || 'Press AI move to see how it thinks.';
 }
 
 // Makes a move and redraws the board. If the server refuses, the board on screen stays as it is.
@@ -103,6 +112,17 @@ async function dig_all() {
         digging_all = null;
     }
 }
+
+// Go on with the board that was left, or start one that fits the screen
+document.addEventListener('DOMContentLoaded', async () => {
+    const reply = await send('resume', {});
+    if (reply.error) {
+        initialise(window.innerWidth < 870 ? 'small' : 'medium');
+    } else if (game_number === 0) {
+        state = reply;
+        draw();
+    }
+});
 
 document.addEventListener('contextmenu', event => {
     event.preventDefault(); // A right-click places a flag, so the browser's own menu stays away
