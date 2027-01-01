@@ -18,3 +18,7 @@ jobs:
           python-version: "3.12" # The version Vercel runs the site with
       - run: python -m pip install -r requirements-dev.txt
       - run: python -m pytest
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: node --test "tests/chess/*.test.mjs"
