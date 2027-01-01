@@ -1,8 +1,8 @@
 # Mine-Sweeper
 
-A website for strategy games in Python, each with a computer player built on logic and mathematics. Minesweeper and battleship are ready, and more games are [planned](#planned).
+A website for strategy games in Python, each with a computer player built on logic and mathematics. Minesweeper, battleship and chess are ready, and more games are [planned](#planned).
 
-The AI players use no machine learning and no language model. They see only what a human player sees, work out the chance of a mine or a ship on every tile, make the best move and say why.
+The AI players use no machine learning and no language model. They see only what a human player sees and say why they make each move. In minesweeper and battleship they work out the chance of a mine or a ship on every tile. In chess they look several moves ahead.
 
 ![The menu: the title Little R's Games in bold rounded letters, 1970s orange stripes, and game boxes for Minesweeper, Battleship and Chess](docs/images/menu.png)
 
@@ -14,7 +14,11 @@ The AI players use no machine learning and no language model. They see only what
 
 *Battleship with the odds switched on. The most orange tiles are the likeliest to hide a ship.*
 
-It is for people who want to play, watch an AI explain its moves, or read a small example of probability at work in code.
+![A chess board in amber and rust with flat cream and dark brown pieces. A blue arrow points out the hint, and beside the board are the reason, the scores of the best moves and the list of moves](docs/images/chess-hint.png)
+
+*Chess after pressing Hint. The arrow is the move it advises, with the reason and the other good moves beside the board.*
+
+It is for people who want to play, watch an AI explain its moves, or read small examples of probability and search at work in code.
 
 ## Install
 
@@ -89,6 +93,36 @@ Open helper mode from the link on the battleship page, or at <http://127.0.0.1:5
 2. Tick the ships you have sunk, and keep their tiles marked as hits. You don't need to say which hits belong to which ship.
 3. Press **Get advice**. The tile to fire at is outlined in blue, and every other tile shows its chance of hiding a ship.
 
+### Chess
+
+Drag a piece to move it, or press it and then press the square it should go to. Dots show where it may go. With the keyboard, use the arrow keys and Enter.
+
+| Control | What it does |
+| --- | --- |
+| **Play White**, **Play Black** | Starts a new game with you on that side. White moves first |
+| **Easy**, **Medium**, **Hard** | Sets how far the AI looks ahead, from its next move on |
+| **Hint** | Points out the best move for you with an arrow and says why, at full strength |
+| **AI move** | The AI makes this move for you |
+| **AI against AI** | The AI plays both sides until the game ends. Press **Pause** to take over your side |
+| **Take back** | Goes back to before your last move |
+
+All the rules are there, including castling, en passant and promotion. The game is a draw by stalemate, when a position comes up three times, after fifty moves each without a capture or a pawn move, or when only the kings and at most one bishop or knight are left.
+
+The list beside the board uses the usual short names: N is a knight, B a bishop, R a rook, Q a queen and K a king. A name without a letter is a pawn move, x is a capture, + is check, # is checkmate and O-O is castling.
+
+#### Get advice on your own game
+
+Open helper mode from the link on the chess page, or at <http://127.0.0.1:5000/chess/helper>.
+
+1. Copy your game in one of three ways:
+   - **Follow a game:** play each move on the board, for both sides.
+   - **Set up:** drag pieces onto the board, then choose whose turn it is and who may still castle.
+   - Paste the position as text. Most chess sites can copy it for you, under the name FEN.
+2. Press **Get advice**. An arrow shows the best move, with the reason and the other good moves beside the board.
+3. Press **Play this move** if you played it, and go on with your opponent's answer.
+
+Most chess sites and clubs count advice during a game against another person as cheating, so ask for it in practice games or afterwards.
+
 ## Play minesweeper in the terminal
 
 Two older versions, without an AI player, are in `games/minesweeper/terminal/`. The first one needs NumPy:
@@ -155,6 +189,34 @@ At the start there are billions of possible fleets, so the AI estimates from ran
 
 The enemy AI plays by the same method and never looks at where your ships are. Over 540 random fleets, the AI needed 45 shots on average to sink all five ships, out of 100 tiles.
 
+## How the chess AI decides
+
+The AI builds a tree: each of its moves, each answer to those, its answers to those, and so on. At the end of every branch it scores the position, then works back to the move that is best even if the other side always answers well. This is called minimax.
+
+```mermaid
+flowchart TD
+    A[List my legal moves] --> B[For each one, look at every answer, and the answers to those]
+    B --> C[At the end of a branch, finish any captures and score the position]
+    C --> D[Work back: each side picks what is best for itself]
+    D --> E{Time left?}
+    E -->|Yes| F[Look one step further, best moves first] --> B
+    E -->|No| G[Pick by chance among the moves that are about as good]
+```
+
+- **The score** adds up the pieces, counted in pawns: a knight is worth about 3, a rook 5 and a queen 9. Pieces on useful squares, pawns with a free way forward and a pair of bishops earn a little extra.
+- **Skipping branches** is what makes it quick. Once one answer shows that a move is worse than another, the rest of that branch can't matter (alpha-beta pruning). It also remembers positions that it reached before in a different order.
+- **Chance** makes every game different. The AI picks at random among the moves whose score is close to the best, and the better ones get picked more often. It never does so when it can force checkmate. Hints and helper mode always give the best move.
+
+| Level | Looks ahead | Picks among moves within |
+| --- | --- | --- |
+| Easy | 1 move, then captures | 0.8 pawns of the best |
+| Medium | 3 moves, then captures | 0.3 pawns |
+| Hard | As far as it gets in about a second, often 6 to 9 moves | 0.15 pawns |
+
+Moves are counted for both sides, so 3 moves are mine, yours and mine. In test games against each other, Medium won all 30 against Easy, and Hard, with a twentieth of its usual time, won all 10 against Medium.
+
+Unlike the other games, chess runs in the browser, in JavaScript. Looking ahead is a second of hard work for every move. The player's own device does it for free and keeps the site within the free hosting plan.
+
 ## How the code is organised
 
 ```text
@@ -176,6 +238,18 @@ games/
     ai_player.py         Picks the likeliest tile and explains why
     routes.py            Web pages and moves; rebuilds each player's match
     templates/, static/  The two pages, their JavaScript and styles
+  chess/                 Everything about chess
+    routes.py            The two web pages. The rest runs in the browser, in static/:
+    static/rules.js      Rules: how pieces move, check, and how a game ends
+    static/notation.js   Positions and moves as text, such as "Nf3"
+    static/evaluate.js   The score of a position
+    static/search.js     Looks ahead in the tree of moves
+    static/player.js     The three levels, the pick by chance and the reason
+    static/worker.js     Runs the AI beside the page, so that the board doesn't freeze
+    static/board.js      Draws the board and moves pieces by mouse, touch or keyboard
+    static/page.js       What the game page and helper mode share
+    static/main.js       The game page
+    static/helper.js     Helper mode
 templates/, static/      The menu, and the layout and styles every game shares
 tests/                   Automated tests
 ```
@@ -192,6 +266,8 @@ Each game keeps its rules, AI player and pages in its own folder, so one game ca
 6. Add it to `GAMES` in `games/__init__.py`, and take it out of `COMING_SOON` if it is there. The menu shows it, and the tests in `tests/test_site.py` cover it.
 
 ### How moves work
+
+This is about minesweeper and battleship. In chess, the browser plays by itself and asks the server only for the pages.
 
 The browser leaves the rules to the server. It sends each action as a JSON POST request and redraws the board from the reply. The server remembers nothing between moves. Each reply has a `saved` game, which the browser keeps and sends back with the next move. This lets any number of people play at once without a database, and a game is still there when its player returns. It also means that players can look up their own hidden mines or the enemy's ships.
 
@@ -228,6 +304,12 @@ python -m pip install -r requirements-dev.txt
 python -m pytest
 ```
 
+The rules and the AI of chess have their own tests, which need [Node.js](https://nodejs.org) 22.7 or newer and nothing else:
+
+```bash
+node --test "tests/chess/*.test.mjs"
+```
+
 While you work on the code, start the site with `flask run --debug` instead. It restarts when you save a Python file, and your game carries on. Use it only on your own machine.
 
 To watch the AI without a browser, start `python` in the top folder and paste this in, then press Enter until it runs. It plays one full game and prints the reason for each move, then `1` for a win or `-1` for a loss:
@@ -259,6 +341,7 @@ The site is ready for [Vercel](https://vercel.com/docs/frameworks/backend/flask)
 **In the browser**
 
 - Two tabs in the same browser save to the same place, so the last one to move is the one that is kept.
+- The chess AI knows no openings by heart and judges long endgames poorly.
 - Battleship has one board size, one fleet and one level of AI.
 
 **Minesweeper in the terminal**
@@ -269,7 +352,7 @@ The site is ready for [Vercel](https://vercel.com/docs/frameworks/backend/flask)
 
 ## Planned
 
-Chess is next, then Codenames, Secret Hitler and Avalon, all played by traditional AI and mathematics. Like the first two, each game will have two modes:
+Codenames is next, then Secret Hitler and Avalon, all played by traditional AI and mathematics. Like the first three, each game will have two modes:
 
 - **AI plays:** the computer plays by itself and shows its reasoning.
 - **Helper:** you enter the state of a real-life game and get advice on the next move.

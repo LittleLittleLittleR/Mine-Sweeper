@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% import "chess/parts.html" as parts %}
+
+{% block title %}Chess helper - Little R's Games{% endblock %}
+
+{% block head %}
+	<link rel="stylesheet" href="{{ url_for('chess.static', filename='main.css') }}">
+	<script type="module" src="{{ url_for('chess.static', filename='helper.js') }}"></script>
+{% endblock %}
+
+{% block content %}
+<div class="game chess">
+	<div class="panel">
+		<h1>Chess helper</h1>
+		<p>Copy the position from your own game, then ask for the best move.</p>
+		<div class="controls" role="group" aria-label="How to fill the board">
+			<button id="follow">Follow a game</button>
+			<button id="set_up">Set up</button>
+		</div>
+		<p id="follow_tip" class="hint">Play each move of your game here, for both sides. Ask for advice whenever you like.</p>
+		<div id="set_up_tools">
+			<p class="hint">Drag pieces onto the board, or press one and then press squares. Drag a piece off the board to remove it.</p>
+			<div id="tray" class="tray"></div>
+			<div class="controls">
+				<button id="eraser">Eraser</button>
+				<button id="clear_board">Clear the board</button>
+			</div>
+			<label class="check"><input type="checkbox" id="white_castling"> White may still castle</label>
+			<label class="check"><input type="checkbox" id="black_castling"> Black may still castle</label>
+		</div>
+		<div class="controls" role="group" aria-label="Whose turn is it?">
+			<button id="white_to_move">White to move</button>
+			<button id="black_to_move">Black to move</button>
+		</div>
+		<div class="controls below_board">
+			<button id="undo">Undo</button>
+			<button id="flip">Flip the board</button>
+			<button id="start_position">Start position</button>
+		</div>
+		<label class="fen below_board">Position as text (FEN), to copy or paste
+			<input id="fen" autocomplete="off" spellcheck="false">
+		</label>
+		<p class="below_board"><a href="{{ url_for('chess.page') }}">Back to the game</a></p>
+	</div>
+	<div class="board_column">
+		<div class="controls">
+			<button id="advise" class="main_button">Get advice</button>
+			<button id="play_advice" hidden>Play this move</button>
+		</div>
+		<div id="board"></div>
+	</div>
+	<div class="side">
+		<div class="note">
+			<p id="reason" role="status"></p>
+			{{ parts.options() }}
+		</div>
+	</div>
+</div>
+{{ parts.promotion() }}
+{% endblock %}

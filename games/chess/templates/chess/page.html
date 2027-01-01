@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% import "chess/parts.html" as parts %}
+
+{% block title %}Chess - Little R's Games{% endblock %}
+
+{% block head %}
+	<link rel="stylesheet" href="{{ url_for('chess.static', filename='main.css') }}">
+	<script type="module" src="{{ url_for('chess.static', filename='main.js') }}"></script>
+{% endblock %}
+
+{% block content %}
+<div class="game chess">
+	<div class="panel">
+		<h1>Chess</h1>
+		<p id="status" class="status" role="status"></p>
+		<p id="ending"></p>
+		<div class="controls" role="group" aria-label="New game">
+			<span class="controls_label">New game</span>
+			<button id="play_white">Play White</button>
+			<button id="play_black">Play Black</button>
+		</div>
+		<div class="controls" role="group" aria-label="Level of the AI">
+			<span class="controls_label">Level of the AI</span>
+			<button data-level="easy">Easy</button>
+			<button data-level="medium">Medium</button>
+			<button data-level="hard">Hard</button>
+		</div>
+		<div class="controls">
+			<button id="hint" class="main_button">Hint</button>
+			<button id="ai_move">AI move</button>
+			<button id="take_back">Take back</button>
+			<button id="watch">AI against AI</button>
+		</div>
+		<p class="below_board">Playing somewhere else? <a href="{{ url_for('chess.helper') }}">Get advice on your own game</a>.</p>
+	</div>
+	<div class="board_column">
+		<div class="player" id="top_player"><span class="name"></span><span class="taken_pieces"></span></div>
+		<div id="board"></div>
+		<div class="player" id="bottom_player"><span class="name"></span><span class="taken_pieces"></span></div>
+	</div>
+	<div class="side">
+		<div class="note">
+			<p><strong id="reason_title"></strong><br><span id="reason" role="status"></span></p>
+			{{ parts.options() }}
+		</div>
+		<div class="note">
+			<h2>Moves</h2>
+			<div id="move_list" class="move_list"></div>
+		</div>
+	</div>
+</div>
+{{ parts.promotion() }}
+{% endblock %}

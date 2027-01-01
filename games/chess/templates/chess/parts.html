@@ -1,0 +1,15 @@
+{# What the game page and helper mode have in common #}
+
+{% macro promotion() %}
+<dialog id="promotion" class="promotion" aria-labelledby="promotion_question">
+	<p id="promotion_question">What should the pawn become?</p>
+	<div class="choices"></div>
+</dialog>
+{% endmacro %}
+
+{% macro options() %}
+<table id="options" class="options" hidden>
+	<caption>The best moves, and how many pawns ahead they lead</caption>
+	<tbody></tbody>
+</table>
+{% endmacro %}
